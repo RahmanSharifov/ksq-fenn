@@ -1,0 +1,31 @@
+{
+  "name": "KSQ Fənn — fənn müəllimi",
+  "short_name": "KSQ Fənn",
+  "description": "Fənn müəllimləri (İnformatika, İngilis dili, Rus dili) üçün 1–4-cü siniflərdə KSQ və BSQ təhlili. © Rəhman Şərifov",
+  "lang": "az",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
