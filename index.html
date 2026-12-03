@@ -515,6 +515,10 @@ table.t tbody tr{transition:background .12s ease}
 .sjb.on .sjc{background:var(--sc);border-color:var(--sc)}
 .cc-subj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}
 @media(max-width:560px){.sjpick{grid-template-columns:1fr}}
+.cc-welcome{max-width:720px;margin:10px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 30px;box-shadow:0 20px 50px -30px rgba(17,26,46,.4)}
+.cc-wi{width:76px;height:76px;margin:0 auto 14px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#2f5bea,#7c3aed);box-shadow:0 14px 30px -14px #2f5bea}
+.cc-welcome h2{font-size:24px;margin:0 0 8px}.cc-welcome p{color:var(--muted);line-height:1.6;margin:0 0 16px}
+.cc-welcome ol{text-align:left;display:inline-grid;gap:8px;margin:0 0 22px;padding-left:22px;line-height:1.5}
 
 .regsj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .regsjb{position:relative;display:flex;align-items:center;gap:7px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:13px;color:var(--ink);transition:all .15s}
@@ -1087,7 +1091,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.3 · 03.12.2026';
+const APP_VER='1.5 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1384,7 +1388,7 @@ const fcSorted=()=>FC.classes.slice().sort((a,b)=>(+a.st.school.grade||9)-(+b.st
 function switchClass(id,view){ const v=S&&S._view; if(S&&!v){ const c=fcCur(); if(c) c.st=S; }
   const c=FC.classes.find(x=>x.id===id); if(!c) return; FC.cur=id; S=c.st; if(v) S._view=v;
   Object.assign(U,{examId:null,studentId:null}); if(!v) save(); go(view||'home'); }
-function addClass(){ if(S._view) return; const b=S.school||{}, st=fcNorm(null); Object.assign(st.school,{name:b.name||'',year:b.year||'2026-2027',teacher:b.teacher||'',grade:'',letter:''}); st.setupDone=false;
+function addClass(){ if(S._view) return; const bl=FC.classes.find(c=>fcBlank(c.st)); if(bl){ switchClass(bl.id); bl.st.setupDone=false; openWizard(); return; } const b=S.school||{}, st=fcNorm(null); Object.assign(st.school,{name:b.name||'',year:b.year||'2026-2027',teacher:b.teacher||'',grade:'',letter:''}); st.setupDone=false;
   const id=uid(); FC.classes.push({id,st}); switchClass(id); openWizard(); }
 function delClass(id){ if(S._view) return; const c=FC.classes.find(x=>x.id===id); if(!c) return; const nm=fcName(c.st)||'adsız';
   modal({title:`${esc(nm)} sinfini sil`,danger:true,ok:'Sil',body:`<div style="line-height:1.55"><b>${esc(nm)}</b> sinfinin şagirdləri və bütün KSQ/BSQ nəticələri silinəcək (${c.st.students.length} şagird, ${c.st.exams.length} qiymətləndirmə). Əvvəlcə bu sinfin ehtiyat nüsxəsi kompüterinizə yüklənəcək.<br><br>Təsdiq üçün <b>SİL</b> yazın:<input class="inp" id="dcIn" style="margin-top:6px"></div>`,
@@ -1399,9 +1403,14 @@ function clsStats(st){ const keep=S; S=st; try{ const vis=e=>SUBJECTS.some(x=>x.
 const GR_COL={1:['#2563eb','#60a5fa'],2:['#059669','#34d399'],3:['#ea580c','#fb923c'],4:['#7c3aed','#a78bfa']};
 function ring(p,col,sz=64){ const r=26, c=2*Math.PI*r, v=p==null?0:Math.max(0,Math.min(100,p));
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*v/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="36.5" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">${p==null?'—':Math.round(p)+'%'}</text></svg>`; }
-function vClasses(){ const L=fcSorted(), V=!!S._view, T=L.map(c=>({c,s:clsStats(c.st)}));
+function vClasses(){ const L=fcSorted().filter(c=>!fcBlank(c.st)), V=!!S._view, T=L.map(c=>({c,s:clsStats(c.st)}));
   const tot={cls:L.length,st:sum(T.map(x=>x.s.n)),ex:sum(T.map(x=>x.s.ex))}, ss=T.filter(x=>x.s.avgSucc!=null), avg=ss.length?sum(ss.map(x=>x.s.avgSucc))/ss.length:null;
-  const sc=(L[0]&&L[0].st.school)||{};
+  const sc=(L[0]&&L[0].st.school)||S.school||{};
+  if(!L.length&&!V){ const nm=(CL.profile&&CL.profile.name)||sc.teacher||''; return `<div class="top"><div><div class="muted small" style="font-weight:600">${esc(sc.name||'')}</div><h1>Siniflərim</h1></div></div>
+    <div class="cc-subj"><span class="small muted" style="font-weight:700">Fənlərim:</span>${subjChips()}<button class="btn sm" onclick="chooseSubjects(false)">${ic('settings',14)}Dəyiş</button></div>
+    <div class="cc-welcome"><div class="cc-wi">${ic('grid',34)}</div><h2>Xoş gəlmisiniz${nm?', '+esc(nm.split(' ')[0]):''}! 👋</h2><p>Burada dərs dediyiniz siniflər kart şəklində görünəcək. Hər sinfin öz şagird siyahısı və öz KSQ/BSQ nəticələri olur.</p>
+      <ol><li><b>Sinif əlavə edin</b> — məs. 2B (yalnız 1–4-cü siniflər).</li><li><b>Şagird siyahısını</b> daxil edin (Excel-dən yapışdırmaq olar).</li><li><b>KSQ/BSQ yaradın</b> və nəticələri yazın — hesabat avtomatik hazırlanır.</li></ol>
+      <button class="btn pri" style="font-size:15px;padding:12px 22px" onclick="addClass()">${ic('plus')}İlk sinfi əlavə et</button></div>`; }
   const card=({c,s})=>{ const st=c.st, g=+st.school.grade||0, [c1,c2]=GR_COL[g]||['#475569','#94a3b8'], nm=fcName(st), on=c.id===FC.cur, l=s.last;
     return `<div class="ccard${on?' on':''}" onclick="switchClass('${c.id}')" style="--c1:${c1};--c2:${c2}">
       <div class="cc-top"><div class="cc-name">${nm?esc(nm):'<span style="opacity:.8;font-size:20px">Yeni sinif</span>'}</div><div class="cc-sub">${g?`${g}${ordS(g)} sinif`:'məlumat daxil edilməyib'}${on?' · <b>aktiv</b>':''}</div>
@@ -1414,8 +1423,8 @@ function vClasses(){ const L=fcSorted(), V=!!S._view, T=L.map(c=>({c,s:clsStats(
   <div class="cc-subj"><span class="small muted" style="font-weight:700">Fənlərim:</span>${subjChips()}${V?'':`<button class="btn sm" onclick="chooseSubjects(false)">${ic('settings',14)}Dəyiş</button>`}</div>
   <div class="cc-hero"><div><span>Siniflər</span><b>${tot.cls}</b></div><div><span>Şagirdlər</span><b>${tot.st}</b></div><div><span>KSQ / BSQ</span><b>${tot.ex}</b></div><div><span>Orta müvəffəqiyyət</span><b>${avg==null?'—':fmt(avg)+'%'}</b></div></div>
   <div class="cc-grid">${T.map(card).join('')}${V?'':`<div class="ccard add" onclick="addClass()"><div>${ic('plus',34)}<b>Yeni sinif əlavə et</b><span class="small muted">1–4-cü siniflər · hər sinfin öz şagirdləri və KSQ/BSQ-ləri</span></div></div>`}</div>`; }
-function clsSideHtml(){ const c=fcCur(), st=S, nm=fcName(st), n=FC.classes.length;
-  return `<div class="cls cls-f" onclick="go('classes')" title="Siniflərim — sinif dəyiş"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:17px">${nm?esc(nm)+' sinfi':'Sinif seçilməyib'}</b><span class="cls-sw">${ic('grid',13)} ${n}</span></div><span style="color:#93a3c8">${esc(st.school.teacher||'')}${st.school.year?' · '+esc(st.school.year):''}</span><span class="cls-hint">Sinif dəyiş ›</span></div>`; }
+function clsSideHtml(){ const c=fcCur(), st=S, nm=fcBlank(st)?'':fcName(st), n=FC.classes.filter(x=>!fcBlank(x.st)).length;
+  return `<div class="cls cls-f" onclick="go('classes')" title="Siniflərim — sinif dəyiş"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:17px">${nm?esc(nm)+' sinfi':'Sinif əlavə edilməyib'}</b><span class="cls-sw">${ic('grid',13)} ${n}</span></div><span style="color:#93a3c8">${esc(st.school.teacher||'')}${st.school.year?' · '+esc(st.school.year):''}</span><span class="cls-hint">Sinif dəyiş ›</span></div>`; }
 /* Admin baxışı: ?bax=UID */
 const BAX_UID=(()=>{ try{ return new URLSearchParams(location.search).get('bax')||''; }catch(e){ return ''; } })();
 async function baxLoad(uidv){ try{ toast('Müəllimin sinifləri açılır…'); const r=await cloudRead(uidv); if(!r){ toast('Bu müəllim hələ məlumat daxil etməyib','err'); return; }
@@ -1435,6 +1444,10 @@ function chooseSubjects(first,after){ let sel=(FC.subjects||[]).slice();
   const wire=()=>{ const root=document.querySelectorAll('.ov'); const r=root[root.length-1]; if(!r) return; r.querySelectorAll('.sjb').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; sel=sel.includes(id)?sel.filter(x=>x!==id):sel.concat(id); r.querySelector('.mb').innerHTML=body(); wire();
       const hid=ALL_SUBJ.filter(s=>!sel.includes(s.id)&&used(s.id)); const w=r.querySelector('#sjWarn'); if(w) w.innerHTML=hid.length?`⚠ ${hid.map(s=>esc(s.name)).join(', ')} üzrə daxil edilmiş nəticələr <b>silinmir</b>, sadəcə gizlənir. Fənni yenidən seçəndə görünəcək.`:''; }); };
   setTimeout(wire,0); }
+/* ---------- v1.4: ilk açılış — sehrbaz özü açılmır, müəllim sinfi özü əlavə edir ---------- */
+const fcBlank=st=>!st.setupDone&&!st.students.length&&!st.exams.length;
+function fennInitSubjects(){ if((FC.subjects||[]).length) return; const ps=String((CL.profile&&CL.profile.fenn&&CL.profile.fenn.subj)||'').split(',').filter(id=>ALL_SUBJ.some(x=>x.id===id)); if(ps.length){ FC.subjects=ps; applySubjects(); } }
+function fennStart(){ fennInitSubjects(); if(!(FC.subjects||[]).length) chooseSubjects(true,()=>go('classes')); else { if(!S._view) save(); go('classes'); } }
 
 function renderSide(){
   const sc=S.school, nav=(v,icn,t,cnt)=>`<a title="${t}" class="${U.view===v||(v==='exams'&&U.view==='exam')?'on':''}" onclick="go('${v}')"><span class="ic">${ic(icn)}</span><span class="tx">${t}</span>${cnt?`<span class="cnt">${cnt}</span>`:''}</a>`;
@@ -1442,7 +1455,7 @@ function renderSide(){
   <div class="brand"><img class="mark" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2I4MmY2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMWUzYThhIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0icGciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNlOGVlZmMiLz48L2xpbmVhckdyYWRpZW50PgogICAgPGZpbHRlciBpZD0ic2giIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE0MCUiPjxmZURyb3BTaGFkb3cgZHg9IjAiIGR5PSI1IiBzdGREZXZpYXRpb249IjYiIGZsb29kLWNvbG9yPSIjMGIxYTQ1IiBmbG9vZC1vcGFjaXR5PSIuMzUiLz48L2ZpbHRlcj4KICA8L2RlZnM+CiAgPHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIyNDAiIHJ4PSI1NiIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB4PSI2NiIgeT0iMzAiIHdpZHRoPSIxMjQiIGhlaWdodD0iMTI2IiByeD0iMTYiIGZpbGw9InVybCgjcGcpIiBmaWx0ZXI9InVybCgjc2gpIi8+CiAgPHJlY3QgeD0iMTAzIiB5PSIyMiIgd2lkdGg9IjUwIiBoZWlnaHQ9IjE4IiByeD0iOSIgZmlsbD0iIzBmMWIzZCIvPgogIDxyZWN0IHg9Ijg2IiB5PSIxMDAiIHdpZHRoPSIyMCIgaGVpZ2h0PSI0MCIgcng9IjQiIGZpbGw9IiNkYzI2MjYiLz4KICA8cmVjdCB4PSIxMTgiIHk9IjgwIiB3aWR0aD0iMjAiIGhlaWdodD0iNjAiIHJ4PSI0IiBmaWxsPSIjZjU5ZTBiIi8+CiAgPHJlY3QgeD0iMTUwIiB5PSI1OCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjgyIiByeD0iNCIgZmlsbD0iIzE2YTM0YSIvPgogIDxjaXJjbGUgY3g9IjE4NCIgY3k9IjE0NCIgcj0iMjciIGZpbGw9IiMxNmEzNGEiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPHBhdGggZD0iTTE3MSAxNDQgbDkgOSBsMTcgLTE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHRleHQgeD0iMTI4IiB5PSIyMjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJEZWphVnUgU2FucywgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjZmZmZmZmIiBmb250LXNpemU9IjM3IiBsZXR0ZXItc3BhY2luZz0iMCI+S1NRPHRzcGFuIGZpbGw9IiM5M2M1ZmQiPsK3PC90c3Bhbj5CU1E8L3RleHQ+Cjwvc3ZnPgo="><div class="bt"><b>KSQ Fənn</b><small>fənn müəllimi · <span class="ver">v${APP_VER.split(" ")[0]}</span></small><span class="copy">© Rəhman Şərifov</span></div><button class="tog" title="Menyunu aç / bağla" onclick="toggleSide()">${ic("collapse",16)}</button></div>
   ${clsSideHtml()}
   <div class="nav">
-    ${nav('classes','grid','Siniflərim',FC.classes.length)}
+    ${nav('classes','grid','Siniflərim',FC.classes.filter(c=>!fcBlank(c.st)).length||'')}
     ${nav('home','home','Sinfin ana səhifəsi')}
     ${nav('exams','clip','KSQ və BSQ')}
     ${nav('summary','report','Yekun hesabat')}
@@ -1462,7 +1475,8 @@ function render(){
   document.documentElement.style.setProperty('--sub', s&&SV()?s.color:'#2f5bea');
   renderSide();
   AC.clear();
-  const V={classes:vClasses,home:vHome,class:vClass,standards:vStandards,exams:vExams,exam:vExam,settings:vSettings,student:vStudent,summary:vSummary,help:vHelp,admin:vAdmin}[U.view]||vHome;
+  const V0={classes:vClasses,home:vHome,class:vClass,standards:vStandards,exams:vExams,exam:vExam,settings:vSettings,student:vStudent,summary:vSummary,help:vHelp,admin:vAdmin}[U.view]||vHome;
+  const V=(fcBlank(S)&&!S._view&&!['classes','settings','help'].includes(U.view))?vClasses:V0;
   $('#main').innerHTML=viewBanner()+edgeBanner()+(S._view?'':licBanner()+bkBanner()+fbBanner())+V(); bkFoot();
   if(U.view==='exam') afterExam();
   if(U.view==='student'&&S.students.length){ const D=studentData(U.studentId); const el=$('#chStSub'); if(el&&D.P.length) el.appendChild(stChart(D,false)); }
@@ -2855,7 +2869,7 @@ async function cloudFlush(){ clearTimeout(CL.t); CL.t=null;
   finally{ CL.busy=false; if(CL.again){ CL.again=false; cloudFlush(); } } }
 /* Admin siyahısı üçün qısa xülasə (yalnız dəyişəndə yazılır) */
 function profSync(){ if(!CL.user||!S||S._view) return; const P=fcPack(), sc=S.school||{};
-  const f={cls:P.classes.map(c=>fcName(c.st)).filter(Boolean).join(', '),st:sum(P.classes.map(c=>c.st.students.length)),ex:sum(P.classes.map(c=>c.st.exams.length)),subj:((FC.subjects||[]).length?FC.subjects:[...new Set([].concat(...P.classes.map(c=>c.st.exams.map(e=>e.subject))))]).join(',')};
+  const f={cls:P.classes.map(c=>fcName(c.st)).filter(Boolean).join(', '),st:sum(P.classes.map(c=>c.st.students.length)),ex:sum(P.classes.map(c=>c.st.exams.length)),subj:(FC.subjects||[]).length?FC.subjects.join(','):String((CL.profile&&CL.profile.fenn&&CL.profile.fenn.subj)||'')};
   const p={fenn:f}; if(CL.profile.kind==='fenn'||!CL.profile.kind&&!CL.profile.cls){ if(sc.teacher) p.name=sc.teacher; if(sc.name) p.school=sc.name; p.cls=f.cls; p.st=f.st; p.ex=f.ex; if(!CL.profile.kind) p.kind='fenn'; }
   const k=JSON.stringify(p); if(k===CL.profKey) return;
   userRef(CL.user.uid).update(p).then(()=>{ CL.profKey=k; Object.assign(CL.profile,p); }).catch(()=>{}); }
@@ -2917,9 +2931,9 @@ function licGate(force){
     <div id="licMsg" class="small" style="min-height:20px;margin-top:8px"></div></div>
     <div class="mf">${hard?`<button class="btn ghost" onclick="backup()">${ic('download')}Ehtiyat nüsxəni yüklə</button><button class="btn" onclick="logoutNow()">Hesabdan çıx</button>`:`<button class="btn" id="licLater">${licOk()?'Bağla':`Sınaqla davam et (${left} gün)`}</button>`}${LIC&&LIC.admin?'':`<button class="btn pri" id="licChk">Yenidən yoxla</button>`}</div></div></div>`;
   r.querySelector('#licChk')?.addEventListener('click',async()=>{ const M=r.querySelector('#licMsg'); M.innerHTML='<span class="muted">Yoxlanılır…</span>'; await licInit();
-    if(licOk()){ r.remove(); render(); toast('Lisenziya aktivdir: '+licExpTxt()+'. Təşəkkürlər!','ok'); if(!S.setupDone) openWizard(); }
+    if(licOk()){ r.remove(); render(); toast('Lisenziya aktivdir: '+licExpTxt()+'. Təşəkkürlər!','ok'); fennStart(); }
     else M.innerHTML=`<span style="color:var(--bad)">${licExpired()?'Lisenziyanın müddəti bitib.':'Bu hesab üçün hələ lisenziya verilməyib.'}</span>`; });
-  r.querySelector('#licLater')?.addEventListener('click',()=>{ r.remove(); if(!S.setupDone) openWizard(); });
+  r.querySelector('#licLater')?.addEventListener('click',()=>{ r.remove(); fennStart(); });
   return true;
 }
 
@@ -3356,7 +3370,7 @@ const bootTimer=()=>setTimeout(()=>{ if(!BOOT.ok&&!BOOT.wait) bootFail('Proqram 
   if(!(await cloudBoot())) return;
   let st=null; try{ st=await cloudLoad(); }catch(e){ console.error(e); cloudFailScreen('Məlumatlar buluddan oxunmadı',e); return; }
   BOOT.wait=false; bootTimer();
-  try{ S=fcUnpack(st); }catch(e){ BOOT.errs.push('Məlumatlar zədəlidir: '+e.message+' — boş vəziyyətlə açıldı, köhnə məlumat toxunulmadan saxlanılır'); console.error(e); S=fcUnpack(null); S._broken=true; }
+  try{ S=fcUnpack(st); fennInitSubjects(); }catch(e){ BOOT.errs.push('Məlumatlar zədəlidir: '+e.message+' — boş vəziyyətlə açıldı, köhnə məlumat toxunulmadan saxlanılır'); console.error(e); S=fcUnpack(null); S._broken=true; }
   await step('Ehtiyat qovluğu',bkInit);
   try{ if(localStorage.getItem('ksq_theme')==='dark') document.body.classList.add('dark'); }catch(e){}
   try{ if(localStorage.getItem('ksq_side_mini')==='1') document.querySelector('.app').classList.add('mini'); }catch(e){} await step('Ekran ölçüsü',narrowCheck);
@@ -3366,7 +3380,7 @@ const bootTimer=()=>setTimeout(()=>{ if(!BOOT.ok&&!BOOT.wait) bootFail('Proqram 
   BOOT.cur='Ekranın çəkilməsi'; try{ render(); BOOT.ok=true; }catch(e){ console.error(e); bootFail('Ekran çəkilmədi: '+(e&&e.message||e)); return; }
   if(S._broken) bootFail('Yadda saxlanmış məlumat oxunmadı.');
   else if(IDB_DEAD) setTimeout(()=>toast('Brauzer yaddaşı cavab vermir — məlumat ehtiyat yaddaşdan açıldı. Ehtiyat nüsxə alın.','err'),800);
-  try{ if(BAX_UID&&CL.admin) baxLoad(BAX_UID); else { const lg=CL.admin?false:licGate(); const nx=()=>{ if(!S.setupDone) openWizard(); else go('classes'); }; if(!lg){ const ps=String((CL.profile&&CL.profile.fenn&&CL.profile.fenn.subj)||'').split(',').filter(id=>ALL_SUBJ.some(x=>x.id===id)); if(!(FC.subjects||[]).length&&ps.length){ FC.subjects=ps; applySubjects(); save(); } if(!(FC.subjects||[]).length) chooseSubjects(true,nx); else nx(); } } }catch(e){ console.error(e); }
+  try{ if(BAX_UID&&CL.admin) baxLoad(BAX_UID); else { const lg=CL.admin?false:licGate(); if(!lg) fennStart(); } }catch(e){ console.error(e); }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   if(!S._broken){ if(CL.migrated) cloudFlush(); else CL.profKey=null, profSync(); cloudWatch(); fbWatch(); }
 })();
