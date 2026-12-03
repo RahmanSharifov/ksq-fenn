@@ -515,6 +515,12 @@ table.t tbody tr{transition:background .12s ease}
 .sjb.on .sjc{background:var(--sc);border-color:var(--sc)}
 .cc-subj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}
 @media(max-width:560px){.sjpick{grid-template-columns:1fr}}
+
+.regsj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.regsjb{position:relative;display:flex;align-items:center;gap:7px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:13px;color:var(--ink);transition:all .15s}
+.regsjb svg.i{color:var(--sc);flex:none}.regsjb i{margin-left:auto;font-style:normal;width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);font-size:11px;display:flex;align-items:center;justify-content:center;color:transparent}
+.regsjb:hover{border-color:var(--sc)}.regsjb.on{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 8%,var(--panel))}.regsjb.on i{background:var(--sc);border-color:var(--sc);color:#fff}
+@media(max-width:560px){.regsj{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1081,7 +1087,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.2 · 03.12.2026';
+const APP_VER='1.3 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -2754,7 +2760,7 @@ const authMsg=e=>AUTH_ERR[e&&e.code]||('Xəta: '+(e&&(e.message||e.code)||e));
 function loginScreen(){ return new Promise(resolve=>{ let mode='in';
   const draw=()=>{ const reg=mode==='reg', r=cloudScreen(reg?'Qeydiyyat':'Daxil ol',`
     <div class="row" style="gap:6px;margin:-4px 0 14px"><button class="btn ${!reg?'pri':''}" data-m="in">Daxil ol</button><button class="btn ${reg?'pri':''}" data-m="reg">Yeni hesab yarat</button></div>
-    ${reg?`<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><div><label class="f">Ad, soyad</label><input class="inp" id="lgN" autocomplete="name"></div><div><label class="f">Məktəb</label><input class="inp" id="lgS" placeholder="məs. 274 №-li məktəb"></div></div>`:''}
+    ${reg?`<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px"><div><label class="f">Adınız</label><input class="inp" id="lgN1" autocomplete="given-name" placeholder="məs. Nazlı"></div><div><label class="f">Soyadınız</label><input class="inp" id="lgN2" autocomplete="family-name" placeholder="məs. Əliyeva"></div></div><label class="f">Məktəb</label><input class="inp" id="lgS" placeholder="məs. 274 №-li tam orta məktəb" style="margin-bottom:10px">${REG_EXTRA()}`:''}
     <label class="f">E-poçt</label><input class="inp" id="lgE" type="email" autocomplete="email" style="margin-bottom:10px">
     <label class="f">Parol${reg?' (ən azı 6 simvol)':''}</label><input class="inp" id="lgP" type="password" autocomplete="${reg?'new-password':'current-password'}">
     ${reg?`<label class="f" style="margin-top:10px">Parolu təkrar yazın</label><input class="inp" id="lgP2" type="password" autocomplete="new-password">`:`<div style="margin-top:8px"><a href="#" id="lgF" class="small">Parolu unutmusunuz?</a></div>`}
@@ -2768,16 +2774,18 @@ function loginScreen(){ return new Promise(resolve=>{ let mode='in';
       try{ await FAUTH.sendPasswordResetEmail(em); say('Parolu yeniləmə linki e-poçtunuza göndərildi (Spam qovluğunu da yoxlayın).',true); }catch(x){ say(authMsg(x)); } };
     B.onclick=async()=>{ const em=$r('#lgE').value.trim(), pw=$r('#lgP').value; B.disabled=true; M.innerHTML='<span class="muted">Gözləyin…</span>';
       try{
-        if(mode==='reg'){ const nm=$r('#lgN').value.replace(/\s+/g,' ').trim(), sc=$r('#lgS').value.replace(/\s+/g,' ').trim();
-          if(!nm||!sc){ B.disabled=false; return say('Ad, soyad və məktəbi yazın.'); }
+        if(mode==='reg'){ const ad=$r('#lgN1').value.replace(/\s+/g,' ').trim(), sy=$r('#lgN2').value.replace(/\s+/g,' ').trim(), nm=(ad+' '+sy).trim(), sc=$r('#lgS').value.replace(/\s+/g,' ').trim();
+          if(!ad||!sy){ B.disabled=false; return say('Adınızı və soyadınızı ayrı-ayrı xanalara yazın.'); }
+          if(!sc){ B.disabled=false; return say('Məktəbin adını yazın.'); }
+          const xe=REG_CHECK($r); if(xe){ B.disabled=false; return say(xe); }
           if(pw!==$r('#lgP2').value){ B.disabled=false; return say('Parollar eyni deyil.'); }
           const c=await FAUTH.createUserWithEmailAndPassword(em,pw);
           try{ await c.user.updateProfile({displayName:nm}); }catch(x){}
-          await userRef(c.user.uid).set(Object.assign({name:nm,school:sc,email:em,created:Date.now()},oldLicLocal()?{oldLic:oldLicLocal()}:{}));
+          await userRef(c.user.uid).set(Object.assign({name:nm,school:sc,email:em,created:Date.now()},REG_PROFILE($r),oldLicLocal()&&!REG_PROFILE($r).kind?{oldLic:oldLicLocal()}:{}));
           resolve(c.user);
         } else { const c=await FAUTH.signInWithEmailAndPassword(em,pw); resolve(c.user); }
       }catch(x){ B.disabled=false; say(authMsg(x)); } };
-    setTimeout(()=>($r('#lgN')||$r('#lgE')).focus(),40);
+    setTimeout(()=>($r('#lgN1')||$r('#lgE')).focus(),40);
   }; draw(); }); }
 
 /* Köhnə (kodlu) lisenziya bu kompüterdə varsa — admin panelində göstərmək üçün */
@@ -2790,6 +2798,12 @@ const AUTH_GONE=['auth/user-not-found','auth/user-disabled','auth/user-token-exp
 async function authAlive(u){ try{ await u.reload(); await u.getIdToken(true); return true; }catch(e){ return !AUTH_GONE.includes(e&&e.code); } }
 function goneScreen(){ cloudScreen('Hesab bağlanıb','Bu hesab silinib və ya bağlanıb, ona görə proqrama giriş dayandırıldı.<br>Başqa hesabla daxil olmaq üçün <b>“Daxil ol”</b> düyməsini basın.<br><span class="muted small">Sual üçün: Rəhman Şərifov, '+LIC_PHONE+' (WhatsApp).</span>','<button class="btn pri" onclick="location.reload()">Daxil ol</button>','shield'); }
 setInterval(async()=>{ if(!CL.user||!navigator.onLine) return; if(!(await authAlive(CL.user))){ clearTimeout(CL.t); CL.user=null; try{ await FAUTH.signOut(); }catch(e){} goneScreen(); } },10*60*1000);
+/* Qeydiyyat formasına əlavə (KSQ Fənn-də fənn seçimi) — ibtidai proqramda boşdur */
+let REG_SUBJ=[];
+const REG_EXTRA=()=>{ REG_SUBJ=[]; return `<label class="f">Tədris etdiyiniz fənn(lər)</label><div class="regsj">${ALL_SUBJ.map(s=>`<button type="button" class="regsjb" style="--sc:${s.color}" data-id="${s.id}" onclick="regSubj(this)">${ic(s.icon,16)}<span>${esc(s.name)}</span><i>✓</i></button>`).join('')}</div><div class="small muted" style="margin:-4px 0 10px">Bir neçəsini seçə bilərsiniz. Sonra “Siniflərim” bölməsindən dəyişmək olar.</div>`; };
+function regSubj(b){ const id=b.dataset.id; REG_SUBJ=REG_SUBJ.includes(id)?REG_SUBJ.filter(x=>x!==id):REG_SUBJ.concat(id); b.classList.toggle('on',REG_SUBJ.includes(id)); }
+const REG_CHECK=()=>REG_SUBJ.length?'':'Tədris etdiyiniz fənni seçin (ən azı birini).';
+const REG_PROFILE=()=>({kind:'fenn',fenn:{subj:ALL_SUBJ.map(s=>s.id).filter(id=>REG_SUBJ.includes(id)).join(',')}});
 async function cloudBoot(){
   if(!navigator.onLine||typeof firebase==='undefined'){ offlineScreen(); return false; }
   try{ const FAPP=firebase.apps.find(a=>a.name==='ksqfenn')||firebase.initializeApp(FB_CFG,'ksqfenn'); FAUTH=FAPP.auth(); FAUTH.languageCode='az'; FDB=FAPP.firestore(); }catch(e){ cloudFailScreen('Bulud xidməti başlamadı',e); return false; }
@@ -3352,7 +3366,7 @@ const bootTimer=()=>setTimeout(()=>{ if(!BOOT.ok&&!BOOT.wait) bootFail('Proqram 
   BOOT.cur='Ekranın çəkilməsi'; try{ render(); BOOT.ok=true; }catch(e){ console.error(e); bootFail('Ekran çəkilmədi: '+(e&&e.message||e)); return; }
   if(S._broken) bootFail('Yadda saxlanmış məlumat oxunmadı.');
   else if(IDB_DEAD) setTimeout(()=>toast('Brauzer yaddaşı cavab vermir — məlumat ehtiyat yaddaşdan açıldı. Ehtiyat nüsxə alın.','err'),800);
-  try{ if(BAX_UID&&CL.admin) baxLoad(BAX_UID); else { const lg=CL.admin?false:licGate(); const nx=()=>{ if(!S.setupDone) openWizard(); else go('classes'); }; if(!lg){ if(!(FC.subjects||[]).length) chooseSubjects(true,nx); else nx(); } } }catch(e){ console.error(e); }
+  try{ if(BAX_UID&&CL.admin) baxLoad(BAX_UID); else { const lg=CL.admin?false:licGate(); const nx=()=>{ if(!S.setupDone) openWizard(); else go('classes'); }; if(!lg){ const ps=String((CL.profile&&CL.profile.fenn&&CL.profile.fenn.subj)||'').split(',').filter(id=>ALL_SUBJ.some(x=>x.id===id)); if(!(FC.subjects||[]).length&&ps.length){ FC.subjects=ps; applySubjects(); save(); } if(!(FC.subjects||[]).length) chooseSubjects(true,nx); else nx(); } } }catch(e){ console.error(e); }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   if(!S._broken){ if(CL.migrated) cloudFlush(); else CL.profKey=null, profSync(); cloudWatch(); fbWatch(); }
 })();
