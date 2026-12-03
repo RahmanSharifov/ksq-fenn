@@ -438,7 +438,7 @@ table.sg input.mi::placeholder{font-weight:500;color:#a3acbf}
 body.dark table.sg input.mi{background:var(--panel)}
 body.dark .gseg button.on.m{background:#3b82f6;color:#fff}body.dark .gseg button.on.f{background:#ec4899;color:#fff}
 /* ===== Premium görünüş (yalnız CSS; məntiqə toxunmur) ===== */
-#main{animation:pmIn .28s ease}
+#main.pm-in{animation:pmIn .28s ease}
 @keyframes pmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease}
 .card:hover{box-shadow:0 10px 30px -14px rgba(17,26,46,.25)}
@@ -450,7 +450,7 @@ body.dark .gseg button.on.m{background:#3b82f6;color:#fff}body.dark .gseg button
 .side .nav a{transition:background .15s ease,color .15s ease}
 .side .nav a.on{box-shadow:inset 3px 0 0 #93c5fd}
 .side .cls{background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:14px}
-.ov .modal{animation:pmPop .22s cubic-bezier(.2,.9,.3,1.2)}
+.ov.pm-pop .modal{animation:pmPop .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes pmPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 .chip,.cnt{transition:transform .15s ease}
 table.t tbody tr{transition:background .12s ease}
@@ -1091,7 +1091,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.5 · 03.12.2026';
+const APP_VER='1.6 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1347,7 +1347,7 @@ function openSel(id){
 function toast(msg,type=''){ const t=document.createElement('div'); t.className='toast '+type; t.textContent=msg; $('#toasts').appendChild(t); setTimeout(()=>t.remove(),2800); }
 function modal({title,body,ok='Təsdiq et',cancel='Ləğv et',danger=false,onOk,wide=false}){
   const r=$('#modalRoot');
-  r.innerHTML=`<div class="ov"><div class="modal" style="${wide?`width:min(${wide===true?720:wide}px,100%)`:''}"><div class="mh">${title}</div><div class="mb">${body}</div>
+  r.innerHTML=`<div class="ov pm-pop"><div class="modal" style="${wide?`width:min(${wide===true?720:wide}px,100%)`:''}"><div class="mh">${title}</div><div class="mb">${body}</div>
     <div class="mf">${cancel?`<button class="btn" data-x>${cancel}</button>`:''}<button class="btn ${danger?'danger':'pri'}" data-ok>${ok}</button></div></div></div>`;
   const close=()=>{ POP.close(); r.innerHTML=''; };
   r.querySelector('[data-x]')?.addEventListener('click',close);
@@ -1357,7 +1357,7 @@ function modal({title,body,ok='Təsdiq et',cancel='Ləğv et',danger=false,onOk,
 }
 const confirmBox=(title,text,onOk,ok='Sil')=>modal({title,body:`<div style="line-height:1.55">${text}</div>`,ok,danger:true,onOk});
 
-function go(view,extra={}){ if(view==='admin'&&S._view&&CL.mine){ S=CL.mine; CL.mine=null; } Object.assign(U,{view},extra); document.querySelector('.app.narrow')?.classList.add('mini'); if(['standards','settings','help'].includes(view)&&!S.ui.more){ S.ui.more=true; save(); } render(); $('#main').scrollTop=0; }
+function go(view,extra={}){ if(view==='admin'&&S._view&&CL.mine){ S=CL.mine; CL.mine=null; } const pv=U.view; Object.assign(U,{view},extra); document.querySelector('.app.narrow')?.classList.add('mini'); if(['standards','settings','help'].includes(view)&&!S.ui.more){ S.ui.more=true; save(); } render(); if(pv!==view||extra.anim){ const m=$('#main'); if(m){ m.classList.remove('pm-in'); void m.offsetWidth; m.classList.add('pm-in'); } } $('#main').scrollTop=0; }
 function toggleMore(){ S.ui.more=!S.ui.more; save(); renderSide(); }
 function setSubject(id,view){ S.ui.subject=id; save(); if(view) U.view=view; render(); }
 
@@ -2583,7 +2583,7 @@ function toggleTheme(){ document.body.classList.toggle('dark'); try{ localStorag
 
 /* ================= İLK AÇILIŞ SEHRBAZI ================= */
 const WZ={step:0};
-function openWizard(){ WZ.step=0; WZ.d={name:S.school.name,teacher:S.school.teacher,year:S.school.year||'2026-2027',grade:S.school.grade||'',letter:S.school.letter,list:''}; renderWiz(); }
+function openWizard(){ WZ.step=0; WZ.d={name:S.school.name,teacher:S.school.teacher,year:S.school.year||'2026-2027',grade:S.school.grade||'',letter:S.school.letter,list:''}; renderWiz(); const o=document.querySelector('#wizRoot .ov'); if(o) o.classList.add('pm-pop'); }
 function renderWiz(){
   let r=$('#wizRoot'); if(!r){ r=document.createElement('div'); r.id='wizRoot'; document.body.appendChild(r); }
   const d=WZ.d, st=WZ.step, dots=[0,1,2].map(i=>`<span class="wzd ${i===st?'on':''} ${i<st?'done':''}">${i<st?'✓':i+1}</span>`).join('<i></i>');
