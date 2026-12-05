@@ -1093,7 +1093,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.7 · 05.12.2026';
+const APP_VER='1.7.1 · 05.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1463,7 +1463,7 @@ function renderSide(){
     ${nav('summary','report','Yekun hesabat')}
     ${nav('student','idcard','Şagird kartı')}
     ${nav('class','users','Sinif və şagirdlər',S.students.length)}
-    ${CL.user&&!CL.admin&&!S._view?nav('obs','userCheck','Dərs dinləmələrim',obUnseen()||''):''}
+    ${CL.user&&(S._view||!CL.admin)?nav('obs','userCheck','Dərs dinləmələrim',S._view?'':(obUnseen()||'')):''}
     ${(()=>{ const open=!!S.ui.more, inG=['standards','settings','help'].includes(U.view); return `<a class="morebtn ${!open&&inG?'on':''}" title="Əlavə" onclick="toggleMore()"><span class="ic">${ic('grid')}</span><span class="tx">Əlavə</span><span class="cnt" style="background:none">${ic(open?'up':'down',14)}</span></a>
     ${open?`<div class="moregrp">${nav('standards','book','Standartlar')}${nav('settings','settings','Tənzimləmələr')}${nav('help','help','Təlimat')}</div>`:''}`; })()}
     <div class="h">Fənn seçimi</div>
@@ -2995,15 +2995,22 @@ function obsWatchT(){ if(!CL.user||CL.admin||OB.un||typeof DDL==='undefined') re
       const nw=OB.list.filter(x=>!x.seenAt&&!old.has(x.id)); if(!first&&nw.length) toast('Müavin yeni dərs dinləmə vərəqi göndərib','ok');
       if(!S._view&&document.getElementById('main')) render(); },()=>{ OB.st='err'; }); }catch(e){ OB.st='err'; } }
 const obUnseen=()=>OB.list.filter(x=>!x.seenAt).length;
+/* Admin «Baxış rejimi»: həmin müəllimin vərəqləri bir dəfə oxunur, «Tanış oldum» göstərilmir */
+const OBV={uid:null,list:[],st:'off'};
+function obSrc(){ if(!S._view) return OB; const uid=S._view.uid; if(OBV.uid!==uid){ OBV.uid=uid; OBV.list=[]; OBV.st='loading';
+    try{ FDB.collection('obs').where('tuid','==',uid).where('status','==','final').get().then(q=>{ if(OBV.uid!==uid) return; OBV.list=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort(obByDate); OBV.st='live'; if(U.view==='obs') render(); })
+      .catch(()=>{ OBV.st='err'; if(U.view==='obs') render(); }); }catch(e){ OBV.st='err'; } }
+  return OBV; }
 function obsBannerT(){ const n=obUnseen(); if(!n||U.view==='obs') return '';
   return `<div class="note info" style="display:flex;gap:12px;align-items:center">${ic('userCheck',20)}<span style="flex:1"><b>Müavin dərsinizi dinləyib: ${n} yeni vərəq.</b> Nəticə və tövsiyələrlə tanış olun.</span><button class="btn sm pri" onclick="go('obs')">Bax</button></div>`; }
-function obPrev(o){ const L=OB.list.filter(x=>x.id!==o.id&&String(x.date||'')<=String(o.date||'')); return L.pop()||null; }
-const obName=()=>(CL.profile&&CL.profile.name)||(S.school&&S.school.teacher)||'';
+function obPrev(o){ const L=obSrc().list.filter(x=>x.id!==o.id&&String(x.date||'')<=String(o.date||'')); return L.pop()||null; }
+const obName=()=>(S._view&&S._view.name)||(CL.profile&&CL.profile.name)||(S.school&&S.school.teacher)||'';
 function vObsT(){ const head=`<div class="top"><div><h1>Dərs dinləmələrim</h1><div class="muted" style="margin-top:4px">Direktor müavininin dərsinizi dinləyərək doldurduğu vərəqlər. Vərəqlər yalnız oxunur.</div></div></div>`;
   if(!CL.user) return head+`<div class="card"><div class="muted">Bu bölmə bulud hesabı ilə işləyir.</div></div>`;
-  if(OB.st==='err') return head+`<div class="card"><div class="muted">Dinləmə vərəqləri hazırda oxunmadı. Bir az sonra yenidən yoxlayın.</div></div>`;
-  if(OB.st!=='live') return head+`<div class="card"><div class="muted">Yüklənir…</div></div>`;
-  const L=OB.list; if(!L.length) return head+`<div class="card" style="text-align:center;padding:34px 20px"><div style="font-size:42px;line-height:1">📋</div><h2 style="justify-content:center;margin-top:10px">Hələ dinləmə vərəqi yoxdur</h2><div class="muted" style="max-width:520px;margin:6px auto 0">Müavin dərsinizi dinləyib vərəqi yekunlaşdıranda o, burada görünəcək: bal, bölmələr üzrə nəticə, güclü və inkişafa ehtiyacı olan tərəflər, razılaşdırılmış addımlar.</div></div>`;
+  const SRC=obSrc();
+  if(SRC.st==='err') return head+`<div class="card"><div class="muted">Dinləmə vərəqləri hazırda oxunmadı. Bir az sonra yenidən yoxlayın.</div></div>`;
+  if(SRC.st!=='live') return head+`<div class="card"><div class="muted">Yüklənir…</div></div>`;
+  const L=SRC.list; if(!L.length) return head+`<div class="card" style="text-align:center;padding:34px 20px"><div style="font-size:42px;line-height:1">📋</div><h2 style="justify-content:center;margin-top:10px">Hələ dinləmə vərəqi yoxdur</h2><div class="muted" style="max-width:520px;margin:6px auto 0">Müavin dərsinizi dinləyib vərəqi yekunlaşdıranda o, burada görünəcək: bal, bölmələr üzrə nəticə, güclü və inkişafa ehtiyacı olan tərəflər, razılaşdırılmış addımlar.</div></div>`;
   const ps=L.map(o=>DDL.score(o).pct), last=L[L.length-1], lp=ps[ps.length-1], pv=ps.length>1?ps[ps.length-2]:null, first=ps[0], lv=DDL.lvl(lp);
   const acts=[]; L.forEach(o=>(o.actions||[]).forEach(a=>{ if(a&&a.text) acts.push({o,a}); })); const open=acts.filter(x=>x.a.status!=='tamamlandı');
   const nx=L.map(o=>o.next).filter(Boolean).sort().pop()||'', d=lp-first;
@@ -3017,12 +3024,12 @@ function vObsT(){ const head=`<div class="top"><div><h1>Dərs dinləmələrim</h
    <div class="card" style="margin:0"><h2 style="margin-top:0">Bölmələr üzrə</h2>${DDL.bars(DDL.SS,DDL.secPct(last),L.length>1?DDL.secPct(L[L.length-2]):null)}${L.length>1?'<div class="muted" style="font-size:12px;margin-top:6px">nazik boz xətt — əvvəlki dinləmə</div>':''}</div>
    <div class="card" style="margin:0"><h2 style="margin-top:0">Müavinin rəyi <span class="muted" style="font-size:13px;font-weight:500">· ${DDL.fd(last.date)}</span></h2><div class="ddl-box ddl-g"><h4>Güclü tərəflər</h4><p>${esc(last.guclu||'—')}</p></div><div class="ddl-box ddl-w" style="margin-bottom:0"><h4>İnkişafa ehtiyac</h4><p>${esc(last.zeif||'—')}</p></div></div></div>
   ${acts.length?`<div class="card"><h2 style="margin-top:0">Mənim inkişaf planım <span class="muted" style="font-size:13px;font-weight:500">· müzakirədə razılaşdırılıb · ${acts.length} addımdan ${acts.length-open.length}-i tamamlanıb</span></h2>${acts.sort((a,b)=>(a.a.status==='tamamlandı')-(b.a.status==='tamamlandı')||String(a.a.due||'9').localeCompare(String(b.a.due||'9'))).map(x=>{ const st=DDL.stLbl(x.a); return `<div class="ddl-act"><span>${esc(x.a.text)}</span><span class="muted" style="font-size:12.5px">${x.a.due?'son tarix '+DDL.fd(x.a.due):''}</span><span class="ddl-chip" style="background:${st[1]};color:${st[2]}">${st[0]}</span></div>`; }).join('')}</div>`:''}
-  <div class="card"><h2 style="margin-top:0">Bütün dinləmə vərəqlərim</h2>${L.slice().reverse().map(o=>{ const s=DDL.score(o); return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)"><div style="width:92px;font-weight:700">${DDL.fd(o.date)}</div><div style="flex:1 1 240px"><div>${esc(o.movzu||'Mövzu yazılmayıb')}</div><div class="muted" style="font-size:12.5px">${esc([o.sinif,o.subj,o.nov].filter(Boolean).join(' · '))}</div></div><b style="width:48px;text-align:right">${s.pct}%</b>${DDL.badge(s.pct)}<span style="width:108px;font-size:12.5px;font-weight:600;color:${o.seenAt?'var(--muted)':'var(--bad)'}">${o.seenAt?'Tanış oldum':'Yeni'}</span><button class="btn sm${o.seenAt?'':' pri'}" onclick="obsOpenT('${o.id}')">Aç</button><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)}</button></div>`; }).join('')}</div>`; }
-function obsOpenT(id){ const o=OB.list.find(x=>x.id===id); if(!o) return;
-  modal({title:`Dərs dinləmə vərəqi · ${DDL.fd(o.date)}`,wide:960,cancel:o.seenAt?'':'Bağla',ok:o.seenAt?'Bağla':'Tanış oldum',
-    body:`<div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)} Çap et / PDF</button></div>${DDL.sheetHtml(o,{prev:obPrev(o),tname:obName()})}${o.seenAt?`<div class="muted" style="margin-top:10px;font-size:12.5px">Vərəqlə ${DDL.fd(new Date(o.seenAt).toISOString())} tarixində tanış olmusunuz.</div>`:'<div class="muted" style="margin-top:10px;font-size:12.5px">«Tanış oldum» düyməsi müavinə vərəqlə tanış olduğunuzu bildirir. Vərəqi dəyişə bilməzsiniz.</div>'}`,
-    onOk:()=>{ if(o.seenAt) return; FDB.collection('obs').doc(o.id).update({seenAt:Date.now()}).then(()=>toast('Müavinə bildirildi: vərəqlə tanış oldunuz','ok')).catch(()=>toast('Göndərilmədi, interneti yoxlayın','err')); }}); }
-function obsPrintT(id){ const o=OB.list.find(x=>x.id===id); if(!o) return; if(!DDL.printSheet(o,{prev:obPrev(o),tname:obName(),school:(S.school&&S.school.name)||''})) toast('Brauzer yeni pəncərəni bloklayıb','err'); }
+  <div class="card"><h2 style="margin-top:0">Bütün dinləmə vərəqlərim</h2>${L.slice().reverse().map(o=>{ const s=DDL.score(o); return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)"><div style="width:92px;font-weight:700">${DDL.fd(o.date)}</div><div style="flex:1 1 240px"><div>${esc(o.movzu||'Mövzu yazılmayıb')}</div><div class="muted" style="font-size:12.5px">${esc([o.sinif,o.subj,o.nov].filter(Boolean).join(' · '))}</div></div><b style="width:48px;text-align:right">${s.pct}%</b>${DDL.badge(s.pct)}<span style="width:108px;font-size:12.5px;font-weight:600;color:${o.seenAt?'var(--muted)':'var(--bad)'}">${o.seenAt?(S._view?'Tanış olub':'Tanış oldum'):(S._view?'Tanış olmayıb':'Yeni')}</span><button class="btn sm${o.seenAt?'':' pri'}" onclick="obsOpenT('${o.id}')">Aç</button><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)}</button></div>`; }).join('')}</div>`; }
+function obsOpenT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; const ro=!!S._view;
+  modal({title:`Dərs dinləmə vərəqi · ${DDL.fd(o.date)}`,wide:960,cancel:o.seenAt||ro?'':'Bağla',ok:o.seenAt||ro?'Bağla':'Tanış oldum',
+    body:`<div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)} Çap et / PDF</button></div>${DDL.sheetHtml(o,{prev:obPrev(o),tname:obName()})}${ro?`<div class="muted" style="margin-top:10px;font-size:12.5px">Baxış rejimi: ${o.seenAt?`müəllim vərəqlə ${DDL.fd(new Date(o.seenAt).toISOString())} tarixində tanış olub.`:'müəllim vərəqlə hələ tanış olmayıb.'}</div>`:o.seenAt?`<div class="muted" style="margin-top:10px;font-size:12.5px">Vərəqlə ${DDL.fd(new Date(o.seenAt).toISOString())} tarixində tanış olmusunuz.</div>`:'<div class="muted" style="margin-top:10px;font-size:12.5px">«Tanış oldum» düyməsi müavinə vərəqlə tanış olduğunuzu bildirir. Vərəqi dəyişə bilməzsiniz.</div>'}`,
+    onOk:()=>{ if(o.seenAt||ro) return; FDB.collection('obs').doc(o.id).update({seenAt:Date.now()}).then(()=>toast('Müavinə bildirildi: vərəqlə tanış oldunuz','ok')).catch(()=>toast('Göndərilmədi, interneti yoxlayın','err')); }}); }
+function obsPrintT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; if(!DDL.printSheet(o,{prev:obPrev(o),tname:obName(),school:(S.school&&S.school.name)||''})) toast('Brauzer yeni pəncərəni bloklayıb','err'); }
 
 const FB={list:[],un:null};
 function fbWatch(){ if(!CL.user||CL.admin) return; try{ FB.un=FDB.collection('feedback').where('tuid','==',CL.user.uid).onSnapshot(q=>{ const old=new Set(FB.list.map(x=>x.id)); FB.list=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||0)-(a.at||0));
