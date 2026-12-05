@@ -525,6 +525,8 @@ table.t tbody tr{transition:background .12s ease}
 .regsjb svg.i{color:var(--sc);flex:none}.regsjb i{margin-left:auto;font-style:normal;width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);font-size:11px;display:flex;align-items:center;justify-content:center;color:transparent}
 .regsjb:hover{border-color:var(--sc)}.regsjb.on{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 8%,var(--panel))}.regsjb.on i{background:var(--sc);border-color:var(--sc);color:#fff}
 @media(max-width:560px){.regsj{grid-template-columns:1fr}}
+
+@media(max-width:900px){.ob-hero{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
@@ -1091,7 +1093,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.6 · 03.12.2026';
+const APP_VER='1.7 · 05.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1461,6 +1463,7 @@ function renderSide(){
     ${nav('summary','report','Yekun hesabat')}
     ${nav('student','idcard','Şagird kartı')}
     ${nav('class','users','Sinif və şagirdlər',S.students.length)}
+    ${CL.user&&!CL.admin&&!S._view?nav('obs','userCheck','Dərs dinləmələrim',obUnseen()||''):''}
     ${(()=>{ const open=!!S.ui.more, inG=['standards','settings','help'].includes(U.view); return `<a class="morebtn ${!open&&inG?'on':''}" title="Əlavə" onclick="toggleMore()"><span class="ic">${ic('grid')}</span><span class="tx">Əlavə</span><span class="cnt" style="background:none">${ic(open?'up':'down',14)}</span></a>
     ${open?`<div class="moregrp">${nav('standards','book','Standartlar')}${nav('settings','settings','Tənzimləmələr')}${nav('help','help','Təlimat')}</div>`:''}`; })()}
     <div class="h">Fənn seçimi</div>
@@ -1475,9 +1478,9 @@ function render(){
   document.documentElement.style.setProperty('--sub', s&&SV()?s.color:'#2f5bea');
   renderSide();
   AC.clear();
-  const V0={classes:vClasses,home:vHome,class:vClass,standards:vStandards,exams:vExams,exam:vExam,settings:vSettings,student:vStudent,summary:vSummary,help:vHelp,admin:vAdmin}[U.view]||vHome;
-  const V=(fcBlank(S)&&!S._view&&!['classes','settings','help'].includes(U.view))?vClasses:V0;
-  $('#main').innerHTML=viewBanner()+edgeBanner()+(S._view?'':licBanner()+bkBanner()+fbBanner())+V(); bkFoot();
+  const V0={classes:vClasses,home:vHome,class:vClass,standards:vStandards,exams:vExams,exam:vExam,settings:vSettings,student:vStudent,summary:vSummary,help:vHelp,admin:vAdmin,obs:vObsT}[U.view]||vHome;
+  const V=(fcBlank(S)&&!S._view&&!['classes','settings','help','obs'].includes(U.view))?vClasses:V0;
+  $('#main').innerHTML=viewBanner()+edgeBanner()+(S._view?'':licBanner()+bkBanner()+fbBanner()+obsBannerT())+V(); bkFoot();
   if(U.view==='exam') afterExam();
   if(U.view==='student'&&S.students.length){ const D=studentData(U.studentId); const el=$('#chStSub'); if(el&&D.P.length) el.appendChild(stChart(D,false)); }
   if(U.view==='summary'&&curSubj()){ const el=$('#chSum'); if(el){ const D=sumData(curSubj(),U.period??1); if(D.ex.length) el.appendChild(sumChart(D,false)); } }
@@ -2874,6 +2877,153 @@ function profSync(){ if(!CL.user||!S||S._view) return; const P=fcPack(), sc=S.sc
   const k=JSON.stringify(p); if(k===CL.profKey) return;
   userRef(CL.user.uid).update(p).then(()=>{ CL.profKey=k; Object.assign(CL.profile,p); }).catch(()=>{}); }
 /* ---------- Müavindən gələn rəylər (KSQ Məktəb Paneli PRO) — v3.9.7 ---------- */
+/* ================= DƏRS DİNLƏMƏ — ümumi hissə (müavin paneli və müəllim proqramları) =================
+   25 meyar Dərs Dinləmə PRO ilə eynidir: «Müşahidə olunur» 2 bal, «Qismən» 1 bal, «Müşahidə olunmur» 0 bal. */
+const DDL=(()=>{
+ const S=["1. Planlaşdırma","2. Dərsin təşkili və gedişi","3. Müəllimin dərsdəki fəaliyyəti","4. Şagirdlərin dərsdə fəaliyyəti","5. Dərsdə resurslardan istifadə","6. Qiymətləndirmə"];
+ const SS=["Planlaşdırma","Dərsin gedişi","Müəllim","Şagirdlər","Resurslar","Qiymətləndirmə"];
+ const Q=[
+ [0,"1.1","Perspektiv planlaşdırması","Perspektiv planlaşdırması var.","Perspektiv planlama mövcuddur, dərs mövzuları və təlim nəticələri ardıcıl qurulub.","Perspektiv planlama qismən mövcuddur, bəzi mövzularda uyğunluq zəifdir.","Perspektiv planlama mövcud deyil və ya qeyri-dəqiqdir."],
+ [0,"1.2","Cari planlaşdırmanın tələblərə uyğunluğu","Cari planlaşdırma tələblərə uyğun tərtib olunmuşdur (alt-standart, təlim nəticələri, qiymətləndirmə meyarları və öyrənmə fəaliyyəti düzgün müəyyənləşdirilib).","Plan bütün tələblərə cavab verir.","Plan tələblərin bir hissəsinə uyğundur.","Plan tələblərə uyğun deyil və ya natamamdır."],
+ [1,"2.1","Təlim nəticələrinin və meyarların elanı","Müəllim dərsin təlim nəticələrini və qiymətləndirmə meyarlarını şagirdlərə elan edir.","Təlim nəticələri və meyarlar açıq şəkildə elan olunur.","Bəzi nəticələr və meyarlar elan olunur.","Təlim nəticələri və meyarlar elan olunmur."],
+ [1,"2.2","Dərsin əvvəlində motivasiya","Dərsin əvvəlində şagirdləri fəaliyyətə stimullaşdırır (səmimi ünsiyyətə, işgüzar fəaliyyətə cəlb edən əhval-ruhiyyə yaradır).","Şagirdlər motivasiya olunub, maraq və işgüzar əhval-ruhiyyə yaradılıb.","Şagirdlər qismən motivasiya olunub.","Motivasiya yoxdur."],
+ [1,"2.3","Məqsədə uyğun sual və tapşırıqlar","Müəllim dərsin məqsədinə uyğun sual və tapşırıqlar verir.","Suallar məqsədə uyğundur və dərs məqsədini dəstəkləyir.","Suallar qismən məqsədə uyğundur.","Suallar dərs məqsədinə uyğun deyil."],
+ [1,"2.4","Təfəkkürə yönəlmiş suallar","Müəllim təfəkkürə yönəlmiş suallar verir.","Suallar analitik, tənqidi düşünməyə yönəlib.","Suallar qismən təfəkkürü inkişaf etdirir.","Suallar təfəkkürü inkişaf etdirmir."],
+ [1,"2.5","Qarşılıqlı ünsiyyət","Dərsdə “müəllim-şagird” (şagird sərbəstdir, suallar verir, səhv cavab verməkdən çəkinmir) və “şagird-şagird” (sağlam ünsiyyət) münasibətləri qarşılıqlı şəraitdə qurulub.","Qarşılıqlı ünsiyyət sağlam və konstruktivdir.","Qarşılıqlı ünsiyyət qismən təmin olunub.","Ünsiyyət zəifdir və ya mövcud deyil."],
+ [1,"2.6","İnteraktiv iş forma və üsulları","İnteraktiv təlimin iş formalarından və iş üsullarından məqsədəuyğun istifadə edir.","İnteraktiv üsullar məqsədəuyğundur və dərsi zənginləşdirir.","İnteraktiv üsullar qismən istifadə olunur.","İnteraktiv üsullardan istifadə olunmur."],
+ [1,"2.7","Real həyatla əlaqə (inteqrasiya)","Müəllim dərsi real həyatla əlaqələndirir (inteqrasiya).","Mövzu həyatla inteqrasiya olunub.","Qismən real həyat nümunələri var.","Real həyatla əlaqə yoxdur."],
+ [1,"2.8","Diferensial yanaşma","Bütün şagirdlərə uyğun təlim şəraiti yaradılır, proses onların potensial imkanları nəzərə alınmaqla tənzimlənir (diferensial yanaşma).","Fərdi imkanlara uyğun təlim təşkil edilib.","Qismən fərdi yanaşma var.","Diferensial yanaşma yoxdur."],
+ [1,"2.9","Müstəqil öyrənməyə yönəltmə","Müəllim şagirdləri müstəqil öyrənməyə yönəldir.","Şagirdlər aktiv şəkildə müstəqil fəaliyyət göstərir.","Qismən müstəqil öyrənmə təmin olunub.","Müstəqil öyrənmə yoxdur."],
+ [1,"2.10","Düşünmə vaxtı","Müəllim sual-cavab prosesində şagirdə düşünmə vaxtı verir.","Şagirdlər cavab üçün kifayət qədər vaxt alır.","Qismən vaxt verilir.","Düşünmə vaxtı verilmir."],
+ [2,"3.1","Müəllimin psixoloji vəziyyətinin təsiri","Müəllimin psixoloji vəziyyəti dərsə təsir edir (əhvalı, enerjisi, qətiyyəti, həyəcanı, pozitivliyi, gərginliyi və s.).","Müəllimin əhval-ruhiyyəsi dərsi müsbət istiqamətə yönəldir.","Psixoloji təsir qismən nəzərə alınır.","Psixoloji vəziyyət dərsə mənfi təsir edir."],
+ [2,"3.2","Prosesin sistemli və ardıcıl təşkili","Müəllim prosesi sistemli, ardıcıl təşkil edir (prosesləri əlaqələndirir və s.).","Dərs planlı və sistemli şəkildə aparılır.","Qismən ardıcıl təşkil olunur.","Dərs sistemsizdir."],
+ [2,"3.3","Şagird fikirlərini dinləmək","Müəllim şagirdlərin fikirlərini sona qədər dinləyir.","Şagird fikirləri tam dinlənilir və qiymətləndirilir.","Qismən dinləmə var.","Fikirlər dinlənilmir."],
+ [2,"3.4","Cavabı tapmağa yönəltmə","Müəllim doğru cavabları özü demir, suallarla şagirdi cavabı tapmağa yönəldir.","Müəllim cavabı tapmağa istiqamətləndirir.","Qismən yönləndirmə var.","Müəllim cavabı özü verir."],
+ [2,"3.5","Nitq və ifadə vasitələri","Müəllimin nitqi səlisdir; səs tonundan, intonasiyadan, göz təmasından, jest və mimikadan düzgün istifadə edir.","Səlis nitq, düzgün intonasiya və mimika istifadə olunur.","Qismən uyğundur.","Nitq səlis deyil və ya ifadə vasitələri düzgün istifadə olunmur."],
+ [3,"4.1","Şagirdlərin fəallığı","Şagirdlər dərsdə fəaldırlar (sualların cavablandırılmasında, problemlərin həllində və s.).","Şagirdlər aktiv iştirak edir.","Qismən fəal iştirak var.","Şagirdlər passivdir."],
+ [3,"4.2","Yaradıcı nümunə və ideyalar","Şagirdlər fikirlərini bildirərkən şəxsi müşahidələrindən nümunələr gətirir, yaradıcı təklif və ideyalarla çıxış edirlər.","Şagirdlər kreativ nümunələr verir.","Qismən nümunələr və ideyalar mövcuddur.","Yaradıcı fikir yoxdur."],
+ [3,"4.3","Qarşılıqlı əməkdaşlıq","Şagirdlər yoldaşlarının fikirlərinə münasibət bildirir, qarşılıqlı əməkdaşlıq şəklində fəaliyyət göstərirlər.","Qarşılıqlı əməkdaşlıq və diskussiya var.","Qismən əməkdaşlıq mövcuddur.","Əməkdaşlıq yoxdur."],
+ [4,"5.1","Əlavə resurslardan istifadə","Müəllim dərsdə əlavə resurslardan (internet, əyani vəsaitlər, xəritələr, cihazlar, şəkillər, müxtəlif ədəbiyyat və s.) istifadə edir.","Resurslardan məqsədəuyğun istifadə olunur.","Qismən istifadə var.","Resurslardan istifadə olunmur."],
+ [4,"5.2","İKT-dən istifadə","Müəllim ehtiyac olduqda dərsdə İKT-dən istifadə edə bilir.","İKT effektiv istifadə olunur.","Qismən istifadə olunur.","İKT istifadə edilmir."],
+ [5,"6.1","Qiymətləndirmə meyarlarının uyğunluğu","Dərsin qiymətləndirmə meyarları məqsədəuyğun müəyyənləşdirilib.","Meyarlar dərs məqsədinə tam uyğundur.","Qismən uyğundur.","Uyğunluq yoxdur."],
+ [5,"6.2","Özünü və qarşılıqlı qiymətləndirmə","Ehtiyac yarandıqda şagirdlər arasında özünüqiymətləndirmə və qarşılıqlı qiymətləndirmə mühiti yaradır.","Şagirdlər aktiv qiymətləndirməyə cəlb olunub.","Qismən cəlb olunub.","Qiymətləndirmə mühiti yoxdur."],
+ [5,"6.3","Formativ qiymətləndirmə","Formativ qiymətləndirmə aparır (özünüqiymətləndirmə, yoldaş qiymətləndirməsi, refleksiya, konstruktiv rəy, rubrik, müşahidə və s.).","Müxtəlif formativ qiymətləndirmə üsullarından məqsədəuyğun və ardıcıl istifadə edir.","Qismən formativ üsullar tətbiq olunur.","Formativ qiymətləndirmə aparılmır və ya çox məhdud istifadə olunur."]
+ ];
+ const N=Q.length, NOV=["Planlı","Plansız","Təkrar (izləmə)","Attestasiya üçün","Həmkar dinləməsi","Açıq dərs"];
+ const STS=[["açıq","Açıq"],["icrada","İcrada"],["tamamlandı","Tamamlandı"]];
+ const VL=["","Müşahidə olunur","Qismən","Müşahidə olunmur"];
+ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const today=()=>{ const d=new Date(); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+ const fd=d=>d?String(d).slice(8,10)+'.'+String(d).slice(5,7)+'.'+String(d).slice(0,4):'—';
+ const avg=a=>{ a=a.filter(x=>x!=null); return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null; };
+ const vv=o=>Array.isArray(o&&o.v)?o.v:[];
+ function score(o){ let pt=0,done=0; const c=[0,0,0]; vv(o).forEach(x=>{ if(x){ c[x-1]++; pt+=3-x; done++; } }); return {pt,done,c,pct:Math.round(pt/(2*N)*100)}; }
+ function secPct(o){ const v=vv(o); return S.map((_,si)=>{ let p=0,m=0,any=false; Q.forEach((q,i)=>{ if(q[0]===si){ m+=2; if(v[i]){ p+=3-v[i]; any=true; } } }); return any?Math.round(p/m*100):null; }); }
+ const lvl=p=>p==null?['—','#94a3b8']:p>=85?['Əla','#2e8b57']:p>=70?['Yaxşı','#5f9e3e']:p>=50?['Kafi','#c98a12']:['Qeyri-kafi','#c8452c'];
+ const pcol=p=>p==null?'#cbd5e1':p>=85?'#2e8b57':p>=70?'#6aa84f':p>=50?'#d99a1e':'#c8452c';
+ const late=a=>a&&a.status!=='tamamlandı'&&a.due&&a.due<today();
+ const stLbl=a=>late(a)?['Gecikir','#fde0d9','#a2341d']:a.status==='tamamlandı'?['Tamamlandı','#dcf3e5','#1d6b3e']:a.status==='icrada'?['İcrada','#dcecff','#1f5a9a']:['Açıq','#fff1cc','#7a5800'];
+ function lists(o){ const g=[],w=[],v=vv(o); Q.forEach((q,i)=>{ if(v[i]===1) g.push('– '+q[1]+'. '+q[2]); else if(v[i]>1) w.push('– '+q[1]+'. '+q[2]+': '+q[3+v[i]]); }); return {g,w}; }
+ function sumText(o,prev){ const s=score(o); if(!s.done) return 'Meyarlar qiymətləndirildikcə nəticə burada avtomatik yazılacaq.';
+  const sp=secPct(o); let b=-1,w=-1; sp.forEach((p,j)=>{ if(p==null) return; if(b<0||p>sp[b]) b=j; if(w<0||p<sp[w]) w=j; });
+  const v=vv(o), pr=Q.map((q,i)=>({q,v:v[i]})).filter(x=>x.v>1).sort((a,c)=>c.v-a.v);
+  let t=`Dərs ${lvl(s.pct)[0].toLowerCase()} səviyyədə qiymətləndirilib: ${s.pt}/${2*N} bal (${s.pct}%). ${s.c[0]} meyar tam, ${s.c[1]} meyar qismən müşahidə olunub, ${s.c[2]} meyar müşahidə olunmayıb. `;
+  if(b>=0&&b!==w) t+=`Ən yüksək göstərici «${SS[b]}» (${sp[b]}%), ən aşağı «${SS[w]}» (${sp[w]}%) bölməsindədir. `;
+  t+=pr.length?'İnkişaf üçün prioritet: '+pr.slice(0,3).map(x=>x.q[1]+'. '+x.q[2]).join('; ')+'. ':'Təkmilləşdirmə tələb edən meyar müəyyən edilməyib. ';
+  if(prev){ const d=s.pct-score(prev).pct; t+=`Əvvəlki dinləmə (${fd(prev.date)}) ilə müqayisədə ${d>0?d+' bənd yüksəliş':d<0?(-d)+' bənd eniş':'dəyişiklik yoxdur'}. `; }
+  if(s.done<N) t+=`Diqqət: ${N-s.done} meyar qiymətləndirilməyib və 0 bal sayılır.`; return t; }
+ const badge=p=>{ const l=lvl(p); return `<span class="ddl-lv" style="background:${l[1]}">${l[0]}</span>`; };
+ const trend=(a,b)=>a==null||b==null?'':a-b>0?`<span class="ddl-up">▲ ${a-b} bənd</span>`:a-b<0?`<span class="ddl-dn">▼ ${b-a} bənd</span>`:'<span class="ddl-mu">dəyişməyib</span>';
+ function bars(names,vals,prevVals){ return `<div class="ddl-bars">${names.map((nm,j)=>{ const v=vals[j], p=prevVals?prevVals[j]:null; return `<div class="ddl-br"><span>${e(nm)}</span><div><div class="ddl-bt"><i style="width:${v||0}%;background:${pcol(v)}"></i></div>${prevVals?`<div class="ddl-bt ddl-bp"><i style="width:${p||0}%"></i></div>`:''}</div><b>${v==null?'—':v+'%'}</b></div>`; }).join('')}</div>`; }
+ /* Ekranda yalnız oxunur vərəq */
+ function sheetHtml(o,{prev=null,tname='',showStatus=false}={}){ const s=score(o), l=lvl(s.pct), v=vv(o), n=Array.isArray(o.n)?o.n:[]; let cur=-1, rows='';
+  Q.forEach((q,i)=>{ if(q[0]!==cur){ cur=q[0]; rows+=`<div class="ddl-sec">${e(S[cur])}<span>${secPct(o)[cur]==null?'—':secPct(o)[cur]+'%'}</span></div>`; }
+   const k=v[i]||0; rows+=`<div class="ddl-cr k${k}"><div class="ddl-ct"><b>${q[1]}</b> ${e(q[3])}</div><div class="ddl-st k${k}">${k?VL[k]:'qiymətləndirilməyib'}${k?` · ${3-k} bal`:''}</div>${k?`<div class="ddl-ds">${e(q[3+k])}</div>`:''}${n[i]?`<div class="ddl-nt">Qeyd: ${e(n[i])}</div>`:''}</div>`; });
+  const acts=(o.actions||[]).filter(a=>a&&a.text);
+  return `<div class="ddl">
+  <div class="ddl-top"><div class="ddl-score"><div class="ddl-big" style="color:${l[1]}">${s.pct}<small>%</small></div><div>${badge(s.pct)}<div class="ddl-mu" style="margin-top:6px"><b>${s.pt}/${2*N}</b> bal · ${s.done}/${N} meyar</div>${prev?`<div style="margin-top:4px">${trend(s.pct,score(prev).pct)} <span class="ddl-mu">(${fd(prev.date)}: ${score(prev).pct}%)</span></div>`:''}</div></div>
+   <div class="ddl-info"><div><span>Müəllim</span><b>${e(tname||o.tname||'—')}</b></div><div><span>Fənn</span><b>${e(o.subj||'—')}</b></div><div><span>Sinif</span><b>${e(o.sinif||'—')}</b></div><div><span>Tarix</span><b>${fd(o.date)}</b></div><div><span>Növ</span><b>${e(o.nov||'—')}</b></div><div><span>Müşahidəçi</span><b>${e(o.mush||'—')}</b></div><div style="grid-column:1/-1"><span>Mövzu</span><b>${e(o.movzu||'—')}</b></div></div></div>
+  ${showStatus&&o.seenAt?`<div class="ddl-ok">Müəllim vərəqlə tanış olub: ${fd(new Date(o.seenAt).toISOString())}</div>`:''}
+  <div class="ddl-2"><div class="ddl-box"><h4>Bölmələr üzrə</h4>${bars(SS,secPct(o),prev?secPct(prev):null)}${prev?'<div class="ddl-mu" style="font-size:12px;margin-top:6px">nazik boz xətt — əvvəlki dinləmə</div>':''}</div>
+   <div class="ddl-box"><h4>Yekun</h4><p>${e(sumText(o,prev))}</p></div></div>
+  <div class="ddl-2"><div class="ddl-box ddl-g"><h4>Nisbətən güclü tərəflər</h4><p>${e(o.guclu||'—')}</p></div><div class="ddl-box ddl-w"><h4>İnkişafa ehtiyacı olan tərəflər</h4><p>${e(o.zeif||'—')}</p></div></div>
+  ${o.refl?`<div class="ddl-box"><h4>Müəllimin özünütəhlili (müzakirədə)</h4><p>${e(o.refl)}</p></div>`:''}
+  ${acts.length?`<div class="ddl-box"><h4>Razılaşdırılmış inkişaf addımları</h4>${acts.map(a=>{ const st=stLbl(a); return `<div class="ddl-act"><span>${e(a.text)}</span><span class="ddl-mu">${a.due?'son tarix '+fd(a.due):''}</span><span class="ddl-chip" style="background:${st[1]};color:${st[2]}">${st[0]}</span></div>`; }).join('')}</div>`:''}
+  ${o.next?`<div class="ddl-mu" style="margin:6px 0 10px">Növbəti (izləmə) dinləmə: <b>${fd(o.next)}</b></div>`:''}
+  ${o.qeyd?`<div class="ddl-box"><h4>Əlavə qeydlər</h4><p>${e(o.qeyd)}</p></div>`:''}
+  <h4 style="margin:16px 0 6px">Meyarlar</h4>${rows}</div>`; }
+ /* Çap üçün kağız vərəq */
+ function printSheet(o,{prev=null,tname='',school=''}={}){ const s=score(o), v=vv(o), n=Array.isArray(o.n)?o.n:[]; let cur=-1, rows='';
+  Q.forEach((q,i)=>{ if(q[0]!==cur){ cur=q[0]; rows+=`<tr><th colspan="6">${e(S[cur])} — ${secPct(o)[cur]==null?'—':secPct(o)[cur]+'%'}</th></tr>`; } const k=v[i];
+   rows+=`<tr><td>${q[1]}</td><td>${e(q[3])}${n[i]?`<br><i>Qeyd: ${e(n[i])}</i>`:''}</td><td class="c">${k===1?'✔':''}</td><td class="c">${k===2?'✔':''}</td><td class="c">${k===3?'✔':''}</td><td class="c">${k?3-k:'—'}</td></tr>`; });
+  const acts=(o.actions||[]).filter(a=>a&&a.text), w=window.open('','_blank'); if(!w) return false;
+  w.document.write(`<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Dərs dinləmə vərəqi — ${e(tname||o.tname||'')}</title><style>body{font:13px/1.45 "Segoe UI",Arial,sans-serif;color:#000;margin:24px;max-width:900px}h1{font-size:19px;margin:0 0 4px}h2{font-size:14.5px;margin:16px 0 6px;border-bottom:1px solid #000;padding-bottom:3px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #777;padding:4px 6px;vertical-align:top;text-align:left}th{background:#eee}.c{text-align:center;width:34px}.info td{border:0;padding:2px 8px 2px 0}.sig{display:flex;justify-content:space-between;margin-top:40px}.sig div{width:45%;border-top:1px solid #000;padding-top:4px}p{white-space:pre-wrap;margin:4px 0}.pb{position:fixed;top:12px;right:12px;padding:8px 14px;font-size:14px}@media print{.pb{display:none}body{margin:0}tr{break-inside:avoid}}</style></head><body><button class="pb" onclick="print()">Çap et / PDF</button>
+  <h1>Dərs dinləmənin qeydiyyat vərəqi</h1><p>${e(school)}</p><table class="info"><tr><td><b>Müəllim:</b> ${e(tname||o.tname||'')}</td><td><b>Fənn:</b> ${e(o.subj||'')}</td></tr><tr><td><b>Tarix:</b> ${fd(o.date)}</td><td><b>Sinif:</b> ${e(o.sinif||'')}</td></tr><tr><td><b>Mövzu:</b> ${e(o.movzu||'')}</td><td><b>Növ:</b> ${e(o.nov||'')}</td></tr><tr><td colspan="2"><b>Müşahidəçi:</b> ${e(o.mush||'')}</td></tr></table>
+  <h2>Meyarlar</h2><table><tr><th>№</th><th>Meyar</th><th class="c">Olunur</th><th class="c">Qismən</th><th class="c">Olunmur</th><th class="c">Bal</th></tr>${rows}</table>
+  <h2>Yekun: ${s.pt}/${2*N} bal (${s.pct}%) — ${lvl(s.pct)[0]}</h2><p>${e(sumText(o,prev))}</p><h2>Nisbətən güclü tərəflər</h2><p>${e(o.guclu||'—')}</p><h2>İnkişafa ehtiyacı olan tərəflər</h2><p>${e(o.zeif||'—')}</p>
+  ${o.refl?`<h2>Müəllimin özünütəhlili</h2><p>${e(o.refl)}</p>`:''}${acts.length?`<h2>Razılaşdırılmış inkişaf addımları</h2><table><tr><th>Addım</th><th>Son tarix</th><th>Status</th></tr>${acts.map(a=>`<tr><td>${e(a.text)}</td><td>${fd(a.due)}</td><td>${stLbl(a)[0]}</td></tr>`).join('')}</table>`:''}${o.next?`<p><b>Növbəti dinləmə:</b> ${fd(o.next)}</p>`:''}${o.qeyd?`<h2>Əlavə qeydlər</h2><p>${e(o.qeyd)}</p>`:''}
+  <div class="sig"><div>Müşahidəçi: ${e(o.mush||'')}</div><div>Müəllim: ${e(tname||o.tname||'')} (tanış oldum)</div></div></body></html>`); w.document.close(); return true; }
+ /* Kiçik xətt diaqramı (müəllimin dinamikası) */
+ function lineSvg(labels,vals){ const W=620,H=210,L=34,R=14,T=18,B=28,n=labels.length,iw=W-L-R,ih=H-T-B, X=j=>L+16+(n<2?(iw-32)/2:j*(iw-32)/(n-1)), Y=v=>T+ih-v/100*ih; let g='';
+  [0,50,70,85,100].forEach(v=>{ g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d6dde6" ${v&&v<100?'stroke-dasharray="3 4"':''}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`; });
+  labels.forEach((l,j)=>{ g+=`<text x="${X(j)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#64748b">${e(l)}</text>`; });
+  const P=vals.map((v,j)=>v==null?null:[X(j),Y(v)]).filter(Boolean); g+=`<path d="${P.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="#1f6f5a" stroke-width="3" stroke-linejoin="round"/>`;
+  vals.forEach((v,j)=>{ if(v==null) return; g+=`<circle cx="${X(j)}" cy="${Y(v)}" r="5" fill="#fff" stroke="#1f6f5a" stroke-width="2.5"/><text x="${X(j)}" y="${Y(v)-10}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${v}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>`; }
+ const CSS=`.ddl-lv{display:inline-block;color:#fff;font-weight:700;font-size:12.5px;padding:3px 11px;border-radius:99px}.ddl-up{color:#16a34a;font-weight:700}.ddl-dn{color:#dc2626;font-weight:700}.ddl-mu{color:var(--muted,#64748b)}
+.ddl-top{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:16px;align-items:start;margin-bottom:12px}@media(max-width:700px){.ddl-top,.ddl-2{grid-template-columns:1fr!important}}
+.ddl-score{display:flex;gap:14px;align-items:center}.ddl-big{font-size:58px;font-weight:800;line-height:.95;letter-spacing:-.03em}.ddl-big small{font-size:24px;color:var(--muted,#64748b)}
+.ddl-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;background:var(--thead,#f1f5f9);border-radius:12px;padding:12px 14px}.ddl-info span{display:block;font-size:11.5px;color:var(--muted,#64748b)}.ddl-info b{font-size:14px}
+.ddl-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ddl-box{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:12px 14px;margin-bottom:12px}.ddl-box h4,.ddl h4{margin:0 0 8px;font-size:14px}.ddl-box p{margin:0;white-space:pre-wrap;line-height:1.55;font-size:13.5px}
+.ddl-g{border-left:4px solid #2e8b57}.ddl-w{border-left:4px solid #d99a1e}.ddl-ok{background:#dcf3e5;color:#1d6b3e;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-weight:600;font-size:13px}
+.ddl-br{display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;margin:7px 0;font-size:13px}.ddl-br b{text-align:right}.ddl-bt{height:9px;background:var(--thead,#eef2f7);border-radius:4px;overflow:hidden}.ddl-bt i{display:block;height:100%;border-radius:4px}.ddl-bp{height:4px;margin-top:3px}.ddl-bp i{background:#9aa7b4}
+.ddl-sec{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--line,#e2e8f0)}
+.ddl-cr{border:1px solid var(--line,#e2e8f0);border-left:4px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:13px}.ddl-cr.k1{border-left-color:#2e8b57}.ddl-cr.k2{border-left-color:#d99a1e}.ddl-cr.k3{border-left-color:#c8452c}
+.ddl-ct b{margin-right:4px}.ddl-st{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef2f7;color:#64748b}.ddl-st.k1{background:#dcf3e5;color:#1d6b3e}.ddl-st.k2{background:#fff1cc;color:#7a5800}.ddl-st.k3{background:#fde0d9;color:#a2341d}
+.ddl-ds{margin-top:4px;color:var(--muted,#64748b)}.ddl-nt{margin-top:4px;font-style:italic}
+.ddl-act{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line,#e2e8f0);font-size:13.5px}.ddl-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}`;
+ return {S,SS,Q,N,NOV,STS,VL,today,fd,avg,score,secPct,lvl,pcol,late,stLbl,lists,sumText,badge,trend,bars,sheetHtml,printSheet,lineSvg,CSS,esc:e};
+})();
+(()=>{ try{ const st=document.createElement('style'); st.textContent=DDL.CSS; document.head.appendChild(st); }catch(e){} })();
+
+/* ---------- Dərs dinləmələrim (müavinin yekunlaşdırdığı vərəqlər, yalnız oxunur) ---------- */
+const OB={list:[],un:null,st:'off'};
+const obByDate=(a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.created||0)-(b.created||0);
+function obsWatchT(){ if(!CL.user||CL.admin||OB.un||typeof DDL==='undefined') return;
+  try{ OB.un=FDB.collection('obs').where('tuid','==',CL.user.uid).where('status','==','final').onSnapshot(q=>{ const old=new Set(OB.list.map(x=>x.id)), first=OB.st!=='live';
+      OB.list=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort(obByDate); OB.st='live';
+      const nw=OB.list.filter(x=>!x.seenAt&&!old.has(x.id)); if(!first&&nw.length) toast('Müavin yeni dərs dinləmə vərəqi göndərib','ok');
+      if(!S._view&&document.getElementById('main')) render(); },()=>{ OB.st='err'; }); }catch(e){ OB.st='err'; } }
+const obUnseen=()=>OB.list.filter(x=>!x.seenAt).length;
+function obsBannerT(){ const n=obUnseen(); if(!n||U.view==='obs') return '';
+  return `<div class="note info" style="display:flex;gap:12px;align-items:center">${ic('userCheck',20)}<span style="flex:1"><b>Müavin dərsinizi dinləyib: ${n} yeni vərəq.</b> Nəticə və tövsiyələrlə tanış olun.</span><button class="btn sm pri" onclick="go('obs')">Bax</button></div>`; }
+function obPrev(o){ const L=OB.list.filter(x=>x.id!==o.id&&String(x.date||'')<=String(o.date||'')); return L.pop()||null; }
+const obName=()=>(CL.profile&&CL.profile.name)||(S.school&&S.school.teacher)||'';
+function vObsT(){ const head=`<div class="top"><div><h1>Dərs dinləmələrim</h1><div class="muted" style="margin-top:4px">Direktor müavininin dərsinizi dinləyərək doldurduğu vərəqlər. Vərəqlər yalnız oxunur.</div></div></div>`;
+  if(!CL.user) return head+`<div class="card"><div class="muted">Bu bölmə bulud hesabı ilə işləyir.</div></div>`;
+  if(OB.st==='err') return head+`<div class="card"><div class="muted">Dinləmə vərəqləri hazırda oxunmadı. Bir az sonra yenidən yoxlayın.</div></div>`;
+  if(OB.st!=='live') return head+`<div class="card"><div class="muted">Yüklənir…</div></div>`;
+  const L=OB.list; if(!L.length) return head+`<div class="card" style="text-align:center;padding:34px 20px"><div style="font-size:42px;line-height:1">📋</div><h2 style="justify-content:center;margin-top:10px">Hələ dinləmə vərəqi yoxdur</h2><div class="muted" style="max-width:520px;margin:6px auto 0">Müavin dərsinizi dinləyib vərəqi yekunlaşdıranda o, burada görünəcək: bal, bölmələr üzrə nəticə, güclü və inkişafa ehtiyacı olan tərəflər, razılaşdırılmış addımlar.</div></div>`;
+  const ps=L.map(o=>DDL.score(o).pct), last=L[L.length-1], lp=ps[ps.length-1], pv=ps.length>1?ps[ps.length-2]:null, first=ps[0], lv=DDL.lvl(lp);
+  const acts=[]; L.forEach(o=>(o.actions||[]).forEach(a=>{ if(a&&a.text) acts.push({o,a}); })); const open=acts.filter(x=>x.a.status!=='tamamlandı');
+  const nx=L.map(o=>o.next).filter(Boolean).sort().pop()||'', d=lp-first;
+  const ttl=L.length<2?`Son dinləmədə dərsiniz ${lv[0].toLowerCase()} səviyyədə qiymətləndirilib`:d>0?`Dərslərinizin keyfiyyəti ilk dinləmədən bəri ${d} bənd yüksəlib`:d<0?`Son dinləmə ilk dinləmədən ${-d} bənd aşağıdır`:'Göstəriciləriniz sabit qalıb';
+  const box=(v,t)=>`<div style="background:var(--bg);border-radius:12px;padding:12px 14px"><div style="font-size:24px;font-weight:800">${v}</div><div class="muted" style="font-size:13px">${t}</div></div>`;
+  return head+`<div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-bottom:16px" class="ob-hero">
+   <div class="card" style="margin:0"><div class="muted" style="font-size:13px">Son dinləmə · ${DDL.fd(last.date)}</div><div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:4px"><div class="ddl-big" style="font-size:72px;color:${lv[1]}">${lp}<small>%</small></div><div style="padding-bottom:8px">${DDL.badge(lp)}<div style="margin-top:6px">${DDL.trend(lp,pv)}</div></div></div>
+    <div style="font-size:19px;font-weight:800;margin:8px 0 12px;line-height:1.25">${ttl}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${box(L.length,'dinləmə')}${box(DDL.avg(ps)+'%','orta göstərici')}${box(open.length,'açıq inkişaf addımı')}${box(nx?DDL.fd(nx).slice(0,5):'—','növbəti dinləmə')}</div></div>
+   <div class="card" style="margin:0"><h2 style="margin-top:0">İnkişaf dinamikası</h2>${L.length>1?DDL.lineSvg(L.map(o=>DDL.fd(o.date).slice(0,5)),ps):'<div class="muted">Dinamika ikinci dinləmədən sonra görünəcək.</div>'}<div class="muted" style="font-size:12.5px;margin-top:6px">${L.map(o=>`${DDL.fd(o.date).slice(0,5)} ${esc(o.nov||'')}${o.sinif?' · '+esc(o.sinif):''}`).join(' &nbsp;·&nbsp; ')}</div></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px" class="ob-hero">
+   <div class="card" style="margin:0"><h2 style="margin-top:0">Bölmələr üzrə</h2>${DDL.bars(DDL.SS,DDL.secPct(last),L.length>1?DDL.secPct(L[L.length-2]):null)}${L.length>1?'<div class="muted" style="font-size:12px;margin-top:6px">nazik boz xətt — əvvəlki dinləmə</div>':''}</div>
+   <div class="card" style="margin:0"><h2 style="margin-top:0">Müavinin rəyi <span class="muted" style="font-size:13px;font-weight:500">· ${DDL.fd(last.date)}</span></h2><div class="ddl-box ddl-g"><h4>Güclü tərəflər</h4><p>${esc(last.guclu||'—')}</p></div><div class="ddl-box ddl-w" style="margin-bottom:0"><h4>İnkişafa ehtiyac</h4><p>${esc(last.zeif||'—')}</p></div></div></div>
+  ${acts.length?`<div class="card"><h2 style="margin-top:0">Mənim inkişaf planım <span class="muted" style="font-size:13px;font-weight:500">· müzakirədə razılaşdırılıb · ${acts.length} addımdan ${acts.length-open.length}-i tamamlanıb</span></h2>${acts.sort((a,b)=>(a.a.status==='tamamlandı')-(b.a.status==='tamamlandı')||String(a.a.due||'9').localeCompare(String(b.a.due||'9'))).map(x=>{ const st=DDL.stLbl(x.a); return `<div class="ddl-act"><span>${esc(x.a.text)}</span><span class="muted" style="font-size:12.5px">${x.a.due?'son tarix '+DDL.fd(x.a.due):''}</span><span class="ddl-chip" style="background:${st[1]};color:${st[2]}">${st[0]}</span></div>`; }).join('')}</div>`:''}
+  <div class="card"><h2 style="margin-top:0">Bütün dinləmə vərəqlərim</h2>${L.slice().reverse().map(o=>{ const s=DDL.score(o); return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)"><div style="width:92px;font-weight:700">${DDL.fd(o.date)}</div><div style="flex:1 1 240px"><div>${esc(o.movzu||'Mövzu yazılmayıb')}</div><div class="muted" style="font-size:12.5px">${esc([o.sinif,o.subj,o.nov].filter(Boolean).join(' · '))}</div></div><b style="width:48px;text-align:right">${s.pct}%</b>${DDL.badge(s.pct)}<span style="width:108px;font-size:12.5px;font-weight:600;color:${o.seenAt?'var(--muted)':'var(--bad)'}">${o.seenAt?'Tanış oldum':'Yeni'}</span><button class="btn sm${o.seenAt?'':' pri'}" onclick="obsOpenT('${o.id}')">Aç</button><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)}</button></div>`; }).join('')}</div>`; }
+function obsOpenT(id){ const o=OB.list.find(x=>x.id===id); if(!o) return;
+  modal({title:`Dərs dinləmə vərəqi · ${DDL.fd(o.date)}`,wide:960,cancel:o.seenAt?'':'Bağla',ok:o.seenAt?'Bağla':'Tanış oldum',
+    body:`<div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm" onclick="obsPrintT('${o.id}')">${ic('pdf',14)} Çap et / PDF</button></div>${DDL.sheetHtml(o,{prev:obPrev(o),tname:obName()})}${o.seenAt?`<div class="muted" style="margin-top:10px;font-size:12.5px">Vərəqlə ${DDL.fd(new Date(o.seenAt).toISOString())} tarixində tanış olmusunuz.</div>`:'<div class="muted" style="margin-top:10px;font-size:12.5px">«Tanış oldum» düyməsi müavinə vərəqlə tanış olduğunuzu bildirir. Vərəqi dəyişə bilməzsiniz.</div>'}`,
+    onOk:()=>{ if(o.seenAt) return; FDB.collection('obs').doc(o.id).update({seenAt:Date.now()}).then(()=>toast('Müavinə bildirildi: vərəqlə tanış oldunuz','ok')).catch(()=>toast('Göndərilmədi, interneti yoxlayın','err')); }}); }
+function obsPrintT(id){ const o=OB.list.find(x=>x.id===id); if(!o) return; if(!DDL.printSheet(o,{prev:obPrev(o),tname:obName(),school:(S.school&&S.school.name)||''})) toast('Brauzer yeni pəncərəni bloklayıb','err'); }
+
 const FB={list:[],un:null};
 function fbWatch(){ if(!CL.user||CL.admin) return; try{ FB.un=FDB.collection('feedback').where('tuid','==',CL.user.uid).onSnapshot(q=>{ const old=new Set(FB.list.map(x=>x.id)); FB.list=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||0)-(a.at||0));
     const nw=FB.list.filter(x=>!x.read&&!old.has(x.id)); if(old.size&&nw.length) toast(`Müavindən yeni rəy: ${nw[0].cls||''} · ${nw[0].subjName||''} · ${nw[0].assess||''}`,'ok');
@@ -3382,7 +3532,7 @@ const bootTimer=()=>setTimeout(()=>{ if(!BOOT.ok&&!BOOT.wait) bootFail('Proqram 
   else if(IDB_DEAD) setTimeout(()=>toast('Brauzer yaddaşı cavab vermir — məlumat ehtiyat yaddaşdan açıldı. Ehtiyat nüsxə alın.','err'),800);
   try{ if(BAX_UID&&CL.admin) baxLoad(BAX_UID); else { const lg=CL.admin?false:licGate(); if(!lg) fennStart(); } }catch(e){ console.error(e); }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-  if(!S._broken){ if(CL.migrated) cloudFlush(); else CL.profKey=null, profSync(); cloudWatch(); fbWatch(); }
+  if(!S._broken){ if(CL.migrated) cloudFlush(); else CL.profKey=null, profSync(); cloudWatch(); fbWatch(); obsWatchT(); }
 })();
 window.addEventListener('beforeunload',()=>{ if(saveT){ clearTimeout(saveT); doSave(); } });
 </script>
