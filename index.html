@@ -1093,7 +1093,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.7.1 · 05.12.2026';
+const APP_VER='1.7.2 · 07.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1176,7 +1176,7 @@ function analyze(ex){
   const P=rows.filter(r=>r.part), n=P.length;
   const gc={2:0,3:0,4:0,5:0}; P.forEach(r=>gc[r.grade]++);
   const avg=n?sum(P.map(r=>r.total))/n:0;
-  const succ=n?(gc[3]+gc[4]+gc[5])/n*100:0, qual=n?(gc[4]+gc[5])/n*100:0;
+  const D=n?rows.length:0, succ=D?(gc[3]+gc[4]+gc[5])/D*100:0, qual=D?(gc[4]+gc[5])/D*100:0;
   const qStats=qs.map((q,j)=>{ const s=P.reduce((a,r)=>a+(r.v[j]||0),0);
     return {q,j,sum:s,avg:n?s/n:0,pct:n&&q.max?s/(q.max*n)*100:0,
       right:P.filter(r=>r.v[j]!==null&&r.v[j]>=q.max&&q.max>0).length, wrong:P.filter(r=>r.v[j]===0).length, partial:P.filter(r=>r.v[j]!==null&&r.v[j]>0&&r.v[j]<q.max).length, blank:P.filter(r=>r.v[j]===null).length}; });
@@ -2247,7 +2247,7 @@ function sumData(sj,per){
   const rows=S.students.map(st=>{ const v=ex.map(e=>{ const r=an(e).rows.find(x=>x.st.id===st.id); return r&&r.part?r.total:(r&&r.absent?'yox':null); });
     const fin=stSem(st.id,sj,per); return {st,v,fin}; });
   const F=rows.filter(r=>r.fin), gc={2:0,3:0,4:0,5:0}; F.forEach(r=>gc[r.fin.grade]++);
-  const n=F.length, succ=n?(gc[3]+gc[4]+gc[5])/n*100:0, qual=n?(gc[4]+gc[5])/n*100:0, avg=n?sum(F.map(r=>r.fin.val))/n:0;
+  const n=F.length, D=n?rows.length:0, succ=D?(gc[3]+gc[4]+gc[5])/D*100:0, qual=D?(gc[4]+gc[5])/D*100:0, avg=n?sum(F.map(r=>r.fin.val))/n:0;
   const m=new Map();
   ex.forEach(e=>{ const A=an(e); A.stdStats.forEach(x=>{ if(x.code==='—') return; if(!m.has(x.code)) m.set(x.code,{code:x.code,text:x.text,max:0,earned:0,ex:new Set()}); const g=m.get(x.code); g.max+=x.max*A.n; g.earned+=x.earned; g.ex.add(exTitle(e)); }); });
   const stds=[...m.values()].map(g=>({...g,exs:[...g.ex].join(', '),pct:g.max?g.earned/g.max*100:0})).sort((a,b)=>a.pct-b.pct);
@@ -3144,7 +3144,9 @@ function admLic(uid,pr){ const A=CL.adm, P=admPL(pr), LM=A[P.map]||(A[P.map]={})
       FDB.collection(P.col).doc(uid).set(d).then(()=>{ LM[uid]=d; render(); toast(`Lisenziya verildi: №${lnoF(n)}, ${e?expF(e)+'-dək':'müddətsiz'}`,'ok'); }).catch(x=>toast('Yazılmadı: '+(x.code||x.message),'err')); }}); }
 function admLicDel(uid,pr){ const u=CL.adm.users.find(x=>x.uid===uid), P=admPL(pr);
   confirmBox('Lisenziyanı ləğv et',`<b>${esc(u&&u.name||'')}</b> üçün ${P.t} lisenziyası ləğv edilsin? Müəllimin məlumatları silinmir.`,()=>{ FDB.collection(P.col).doc(uid).delete().then(()=>{ delete (CL.adm[P.map]||{})[uid]; render(); toast('Lisenziya ləğv edildi'); }).catch(x=>toast('Alınmadı: '+(x.code||x.message),'err')); },'Ləğv et'); }
-async function admView(uid){ const u=CL.adm.users.find(x=>x.uid===uid); toast('Açılır…');
+function admViewPanel(u){ const r=(CL.adm.roles||{})[u.uid], sid=r&&r.sid, url='https://rahmansharifov.github.io/ksq_panel/'+(sid?'?sid='+encodeURIComponent(sid):'');
+  modal({title:'Müavin hesabı',body:`<p><b>${esc(u.name||u.email||'')}</b> müavin hesabıdır, bu hesabda KSQ məlumatı olmur. Müavinin gördüyünü görmək üçün Müavin panelini açın: panel admin hesabınızla açılır${sid?' və həmin məktəb avtomatik seçilir':''}.</p>`,ok:'Müavin panelini aç',onOk:()=>{ window.open(url,'_blank'); }}); }
+async function admView(uid){ const u=CL.adm.users.find(x=>x.uid===uid); if(u&&u.kind==='panel'){ admViewPanel(u); return; } toast('Açılır…');
   try{ if(saveT){ clearTimeout(saveT); saveT=null; } if(!S._view) await cloudFlush();
     const r=uid===CL.user.uid?{js:JSON.stringify(CL.mine||S)}:await cloudRead(uid); if(!r){ toast('Bu müəllim hələ məlumat daxil etməyib','err'); return; }
     if(!S._view) CL.mine=S; S=normalize(Object.assign(defaultState(),JSON.parse(r.js))); delete S._stdSynced; S.setupDone=true; S._view={uid,name:u&&u.name||u&&u.email||''}; go('home');
@@ -3298,7 +3300,7 @@ function analyzeM(e){
     const lv=!absent&&v!==null?ftLevel(nm,st.g,v):null;
     return {st,i,absent,v,g:st.g||null,lv,entered:v!==null,part:!absent&&lv!==null,noSex:!absent&&v!==null&&!st.g}; });
   const P=rows.filter(r=>r.part), n=P.length, gc={2:0,3:0,4:0,5:0}; P.forEach(r=>gc[r.lv]++);
-  const succ=n?(gc[3]+gc[4]+gc[5])/n*100:0, qual=n?(gc[4]+gc[5])/n*100:0, vals=P.map(r=>r.v);
+  const D=n?rows.length:0, succ=D?(gc[3]+gc[4]+gc[5])/D*100:0, qual=D?(gc[4]+gc[5])/D*100:0, vals=P.map(r=>r.v);
   const by=k=>{ const L=P.filter(r=>r.g===k), c={2:0,3:0,4:0,5:0}, m=L.length; L.forEach(r=>c[r.lv]++);
     return {k,n:m,gc:c,avgV:m?sum(L.map(r=>r.v))/m:null,avgG:m?sum(L.map(r=>r.lv))/m:null,succ:m?(c[3]+c[4]+c[5])/m*100:0,qual:m?(c[4]+c[5])/m*100:0}; };
   return {rows,P,n,cls:S.students.length,gc,succ,qual,avg:null,avgG:n?sum(P.map(r=>r.lv))/n:null,avgV:n?sum(vals)/n:null,
