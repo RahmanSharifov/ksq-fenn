@@ -1093,7 +1093,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.7.2 · 07.12.2026';
+const APP_VER='1.7.3 · 08.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1381,10 +1381,10 @@ const fcName=st=>`${st.school.grade||''}${st.school.letter||''}`;
 function fcNorm(st){ const x=normalize(Object.assign(defaultState(),st||{})); delete x._stdSynced; return x; }
 function fcPack(){ const c=fcCur(); if(c&&S&&!S._view) c.st=S; return {app:'ksq-fenn',v:1,cur:FC.cur,subjects:(FC.subjects||[]).slice(),classes:FC.classes.map(c=>({id:c.id,st:c.st}))}; }
 function fcUnpack(x){ FC={cur:null,classes:[],subjects:(x&&Array.isArray(x.subjects))?x.subjects.slice():[]};
-  if(x&&Array.isArray(x.classes)) x.classes.forEach(c=>{ if(c&&c.id&&c.st) FC.classes.push({id:c.id,st:fcNorm(c.st)}); });
+  if(x&&Array.isArray(x.classes)) x.classes.forEach(c=>{ if(c&&c.id&&c.st) FC.classes.push({id:idSafe(c.id),st:fcNorm(c.st)}); });
   else if(x&&(Array.isArray(x.students)||Array.isArray(x.exams))) FC.classes.push({id:uid(),st:fcNorm(x)});
   if(!FC.classes.length) FC.classes.push({id:uid(),st:fcNorm(null)});
-  FC.cur=(x&&FC.classes.some(c=>c.id===x.cur))?x.cur:FC.classes[0].id; applySubjects(); return fcCur().st; }
+  FC.cur=(x&&FC.classes.some(c=>c.id===idSafe(x.cur)))?idSafe(x.cur):FC.classes[0].id; applySubjects(); return fcCur().st; }
 function fcReplaceCur(st){ const c=fcCur(); if(c) c.st=st; return st; }
 const fcSorted=()=>FC.classes.slice().sort((a,b)=>(+a.st.school.grade||9)-(+b.st.school.grade||9)||String(a.st.school.letter||'').localeCompare(String(b.st.school.letter||''),'az'));
 function switchClass(id,view){ const v=S&&S._view; if(S&&!v){ const c=fcCur(); if(c) c.st=S; }
@@ -3032,7 +3032,7 @@ function obsOpenT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; c
 function obsPrintT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; if(!DDL.printSheet(o,{prev:obPrev(o),tname:obName(),school:(S.school&&S.school.name)||''})) toast('Brauzer yeni pəncərəni bloklayıb','err'); }
 
 const FB={list:[],un:null};
-function fbWatch(){ if(!CL.user||CL.admin) return; try{ FB.un=FDB.collection('feedback').where('tuid','==',CL.user.uid).onSnapshot(q=>{ const old=new Set(FB.list.map(x=>x.id)); FB.list=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.at||0)-(a.at||0));
+function fbWatch(){ if(!CL.user||CL.admin) return; try{ FB.un=FDB.collection('feedback').where('tuid','==',CL.user.uid).onSnapshot(q=>{ const old=new Set(FB.list.map(x=>x.id)); FB.list=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>(b.at||0)-(a.at||0));
     const nw=FB.list.filter(x=>!x.read&&!old.has(x.id)); if(old.size&&nw.length) toast(`Müavindən yeni rəy: ${nw[0].cls||''} · ${nw[0].subjName||''} · ${nw[0].assess||''}`,'ok');
     if(!S._view&&document.getElementById('main')) render(); },()=>{}); }catch(e){} }
 function fbBanner(){ const n=FB.list.filter(x=>!x.read).length; if(!n) return '';
@@ -3099,8 +3099,8 @@ const dtF=t=>{ if(!t) return '—'; const d=new Date(t); return String(d.getDate
 async function admLoad(){ if(!CL.admin) return; CL.adm=Object.assign(CL.adm||{},{loading:true}); render();
   try{ const [us,ls,rs,ss,lf]=await Promise.all([FDB.collection('users').get({source:'server'}),FDB.collection('licenses').get({source:'server'}),FDB.collection('roles').get({source:'server'}).catch(()=>null),FDB.collection('schools').get({source:'server'}).catch(()=>null),FDB.collection('licensesFenn').get({source:'server'}).catch(()=>null)]);
     const lic={}, licF={}, roles={}; ls.forEach(d=>lic[d.id]=d.data()); if(lf) lf.forEach(d=>licF[d.id]=d.data()); if(rs) rs.forEach(d=>roles[d.id]=d.data());
-    const schools=ss?ss.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'az')):[];
-    CL.adm={users:us.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>(b.created||0)-(a.created||0)),lic,licF,roles,schools,q:CL.adm.q||'',fs:CL.adm.fs||'',at:Date.now()};
+    const schools=ss?ss.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'az')):[];
+    CL.adm={users:us.docs.map(d=>Object.assign({},d.data(),{uid:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)),lic,licF,roles,schools,q:CL.adm.q||'',fs:CL.adm.fs||'',at:Date.now()};
     setTimeout(admFixRoles,0);
   }catch(e){ CL.adm={users:[],lic:{},licF:{},roles:{},schools:[],err:e.code||e.message,q:''}; }
   if(U.view==='admin') render(); }
@@ -3226,7 +3226,9 @@ const admKind=u=>u.kind==='panel'?'muavin':'teacher';
 function admRoleCell(u){ const A=CL.adm, r=(A.roles||{})[u.uid]||{}, SC=A.schools||[], role=admKind(u);
   return `<div style="display:grid;gap:4px;min-width:150px"><select class="inp" style="height:30px;padding:2px 6px" onchange="admSetRole('${u.uid}',this.value)"><option value="">— məktəb yox —</option>${SC.map(x=>`<option value="${esc(x.id)}"${r.sid===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <span class="chip ${role==='muavin'?'lv-hi':'lv-mid'}" style="justify-self:start;font-size:11px" title="${role==='muavin'?'KSQ Məktəb Panelində qeydiyyatdan keçib':'KSQ proqramında qeydiyyatdan keçib'}">${role==='muavin'?'Müavin':'Müəllim'}</span></div>`; }
-function admSetRole(uid,sid){ const A=CL.adm, u=A.users.find(x=>x.uid===uid), role=u?admKind(u):'teacher', ref=FDB.collection('roles').doc(uid);
+function admSetRole(uid,sid,ok){ const A=CL.adm, u=A.users.find(x=>x.uid===uid), role=u?admKind(u):'teacher', ref=FDB.collection('roles').doc(uid);
+  if(sid&&role==='muavin'&&!ok&&((A.roles||{})[uid]||{}).role!=='muavin'){ render(); const scn=((A.schools||[]).find(x=>x.id===sid)||{}).name||'';
+    modal({title:'Müavin hüququ verilsin?',ok:'Bəli, müavin et',body:`<div style="line-height:1.6"><b>${esc(u&&u.name||'')}</b> · ${esc(u&&u.email||'')}<br>Bu hesab <b>müavin</b> kimi «${esc(scn)}» məktəbinə bağlanacaq və həmin məktəbin <b>bütün müəllimlərinin nəticələrini</b> görəcək.<br><span class="muted small">Hesabın həqiqətən həmin məktəbin müavininə aid olduğuna əmin olun. Müəllimdirsə — «Ləğv et».</span></div>`,onOk:()=>{ admSetRole(uid,sid,true); }}); return; }
   const op=sid?ref.set({role,sid,at:Date.now(),by:CL.user.email}):ref.delete();
   op.then(()=>{ if(sid) A.roles[uid]={role,sid}; else delete A.roles[uid]; render(); toast(sid?`Yadda saxlanıldı: ${role==='muavin'?'müavin':'müəllim'}`:'Məktəbdən ayrıldı','ok'); })
     .catch(e=>{ toast('Yazılmadı: '+(e.code==='permission-denied'?'Firestore qaydalarını yeniləyin':(e.code||e.message)),'err'); render(); }); }
@@ -3492,11 +3494,13 @@ function mReport(kind){
   return kind==='pdf'?rbPdf(blocks,name,meta):rbDocx(blocks,name,meta);
 }
 
+const idSafe=x=>String(x??'').replace(/[^\p{L}\p{N}_\-]/gu,'_').slice(0,64);
+const idKeys=o=>{ if(!o||typeof o!=='object') return o; const r={}; Object.keys(o).forEach(k=>{ r[idSafe(k)]=o[k]; }); return r; };
 function normalize(st){
   if(!st||typeof st!=='object') st=defaultState(); st.school=Object.assign(defaultState().school,(st.school&&typeof st.school==='object')?st.school:{}); if(!st.ui||typeof st.ui!=='object') st.ui={subject:null}; if(st.ui.subject&&!subj(st.ui.subject)) st.ui.subject=null;
   if(!Array.isArray(st.thresholds)||st.thresholds.length!==3) st.thresholds=[30,60,80];
-  st.students=(Array.isArray(st.students)?st.students:[]).filter(x=>x&&x.id&&x.name); if(!st.standards||typeof st.standards!=='object') st.standards={}; if(!st.subjT||typeof st.subjT!=='object') st.subjT={}; Object.keys(st.subjT).forEach(k=>{ if(typeof st.subjT[k]!=='string'||!st.subjT[k].trim()) delete st.subjT[k]; });
-  st.exams=(Array.isArray(st.exams)?st.exams:[]).filter(e=>e&&e.id&&subj(e.subject)&&Array.isArray(e.questions)).map(e=>{ if(!e.scores||typeof e.scores!=='object') e.scores={}; Object.keys(e.scores).forEach(k=>{ if(!e.scores[k]||typeof e.scores[k]!=='object') delete e.scores[k]; }); e.questions=e.questions.filter(q=>q&&typeof q==='object'); if(e.kind==='motor'){ if(!e.res||typeof e.res!=='object') e.res={}; Object.keys(e.res).forEach(k=>{ if(!e.res[k]||typeof e.res[k]!=='object') delete e.res[k]; }); e.code=e.code||''; e.text=e.text||''; e.questions=[]; if(!FT_TESTS[e.test]) e.test='run30'; if(!e.norm||!Array.isArray(e.norm.m)||!Array.isArray(e.norm.f)) e.norm=ftNormFor(st.school.grade,e.test); e.norm.unit=FT_TESTS[e.test].unit; e.norm.dir=FT_TESTS[e.test].dir; ['m','f'].forEach(k=>{ if(e.norm[k].length!==3) e.norm[k]=[null,null,null]; }); }
+  st.students=(Array.isArray(st.students)?st.students:[]).filter(x=>x&&x.id&&x.name); st.students.forEach(x=>{ if(idSafe(x.id)!==x.id) x.id=idSafe(x.id); }); if(!st.standards||typeof st.standards!=='object') st.standards={}; if(!st.subjT||typeof st.subjT!=='object') st.subjT={}; Object.keys(st.subjT).forEach(k=>{ if(typeof st.subjT[k]!=='string'||!st.subjT[k].trim()) delete st.subjT[k]; });
+  st.exams=(Array.isArray(st.exams)?st.exams:[]).filter(e=>e&&e.id&&subj(e.subject)&&Array.isArray(e.questions)).map(e=>{ if(idSafe(e.id)!==e.id) e.id=idSafe(e.id); if(e.scores&&Object.keys(e.scores).some(k=>idSafe(k)!==k)) e.scores=idKeys(e.scores); if(e.res&&Object.keys(e.res).some(k=>idSafe(k)!==k)) e.res=idKeys(e.res); if(!e.scores||typeof e.scores!=='object') e.scores={}; Object.keys(e.scores).forEach(k=>{ if(!e.scores[k]||typeof e.scores[k]!=='object') delete e.scores[k]; }); e.questions=e.questions.filter(q=>q&&typeof q==='object'); if(e.kind==='motor'){ if(!e.res||typeof e.res!=='object') e.res={}; Object.keys(e.res).forEach(k=>{ if(!e.res[k]||typeof e.res[k]!=='object') delete e.res[k]; }); e.code=e.code||''; e.text=e.text||''; e.questions=[]; if(!FT_TESTS[e.test]) e.test='run30'; if(!e.norm||!Array.isArray(e.norm.m)||!Array.isArray(e.norm.f)) e.norm=ftNormFor(st.school.grade,e.test); e.norm.unit=FT_TESTS[e.test].unit; e.norm.dir=FT_TESTS[e.test].dir; ['m','f'].forEach(k=>{ if(e.norm[k].length!==3) e.norm[k]=[null,null,null]; }); }
     Object.values(e.scores).forEach(r=>{ if(r.v&&!r.a){ r.a=r.v.map(x=>x==null?null:(+x>0?'+':'-')); delete r.v; } if(!Array.isArray(r.a)) r.a=[]; });
     e.questions.forEach(q=>{ q.max=+q.max||0; q.code=q.code||''; q.text=q.text||''; q.type=q.type==='o'?'o':'q'; q.items=Array.isArray(q.items)?q.items.filter(x=>typeof x==='string'&&x):[]; }); return e; });
   if((st.stdVer||0)<STD_VER){ st._stdSynced=syncBuiltinStd(st); st.stdVer=STD_VER; }
