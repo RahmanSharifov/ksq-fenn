@@ -551,9 +551,14 @@ table.t tbody tr{transition:background .12s ease}
 @media(max-width:560px){.regsj{grid-template-columns:1fr}}
 
 @media(max-width:900px){.ob-hero{grid-template-columns:1fr!important}}
+#cloudRoot .ov{animation:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg,#f6f7fb);z-index:9998;font:600 15px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#475569}
+#boot b{display:block;font-size:22px;color:#1e293b;margin-bottom:4px;letter-spacing:-.3px}
 </style>
 </head>
 <body>
+<div id="boot"><div style="text-align:center"><b>KSQ və BSQ təhlili — Fənn müəllimi</b>Yüklənir…</div></div>
+<script>addEventListener("load",function(){setTimeout(function(){var b=document.getElementById("boot");if(b)b.remove();},4000);});</script>
 <div class="app">
   <aside class="side" id="side"></aside>
   <div class="mtop"><button type="button" aria-label="Menyu" onclick="toggleSide()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>KSQ Fənn</b></div>
@@ -1118,7 +1123,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.7.5 · 14.12.2026';
+const APP_VER='1.7.6 · 16.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1498,7 +1503,7 @@ function renderSide(){
   </div>
   ${typeof LIC!=='undefined'&&TRIAL0?licSideHtml():''}<div class="foot" title="Məlumatlar buludda saxlanılır"><button class="themeb" onclick="toggleTheme()" title="${isDark()?'İşıqlı rejim':'Qaranlıq rejim'}">${ic(isDark()?'sun':'moon',16)}<span class="tx">${isDark()?'İşıqlı rejim':'Qaranlıq rejim'}</span></button><span class="saved"><i></i><span id="savedAt">Məlumatlar buludda saxlanılır</span></span><div class="saved" id="bkFoot" style="margin-top:6px"></div></div>`;
 }
-function render(){
+function render(){ document.getElementById('boot')?.remove();
   const s=curSubj()?subj(curSubj()):null;
   document.documentElement.style.setProperty('--sub', s&&SV()?s.color:'#2f5bea');
   renderSide();
@@ -2790,7 +2795,7 @@ let FAUTH=null, FDB=null;
 const userRef=u=>FDB.collection('users').doc(u);
 const dataRef=u=>userRef(u).collection('fenn');
 
-function cloudScreen(title,html,btns,icn){ let r=document.getElementById('cloudRoot'); if(!r){ r=document.createElement('div'); r.id='cloudRoot'; document.body.appendChild(r); }
+function cloudScreen(title,html,btns,icn){ document.getElementById('boot')?.remove(); let r=document.getElementById('cloudRoot'); if(!r){ r=document.createElement('div'); r.id='cloudRoot'; document.body.appendChild(r); }
   r.innerHTML=`<div class="ov lic" style="z-index:9999"><div class="modal wiz" style="width:min(520px,100%)"><div class="mh">${typeof ic==='function'?ic(icn||'alert',20):''} ${title}</div><div class="mb" style="line-height:1.6">${html}</div><div class="mf">${btns||`<button class="btn pri" onclick="location.reload()">Yenidən yoxla</button>`}</div></div></div>`; return r; }
 function offlineScreen(){ cloudScreen('İnternet bağlantısı yoxdur','Proqram məlumatları buludda saxlayır, ona görə işləmək üçün internet lazımdır.<br>İnterneti yoxlayın və <b>“Yenidən yoxla”</b> düyməsini basın.<br><span class="muted small">Məlumatlarınız buludda təhlükəsizdir, heç nə itməyib.</span>'); }
 function cloudFailScreen(t,e){ cloudScreen(t,`İnterneti yoxlayıb yenidən cəhd edin. Məlumatlarınız buludda təhlükəsizdir.<pre class="small" style="white-space:pre-wrap;background:var(--bg,#f8fafc);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px;color:#b91c1c;margin:10px 0 0">${esc(String(e&&(e.code||e.message)||e||''))}</pre><span class="muted small">Problem qalırsa: Rəhman Şərifov, ${LIC_PHONE} (WhatsApp).</span>`); }
