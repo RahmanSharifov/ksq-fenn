@@ -1123,7 +1123,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_fenn', STORE='kv';
 const TOTAL=100;
-const APP_VER='1.7.6 · 16.12.2026';
+const APP_VER='1.8.0 · 18.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1142,7 +1142,7 @@ const fileSafe=s=>String(s).replace(/[əƏ]/g,c=>c==='ə'?'e':'E').replace(/[ğ�
 let S=null;
 const U={view:'home', examId:null, examTab:'q'};
 function defaultState(){
-  return {version:1, school:{name:'',year:'2026-2027',grade:3,letter:'',teacher:''},
+  return {version:1, school:{name:'',year:yrDef(),grade:3,letter:'',teacher:''},
     thresholds:[30,60,80], semW:40, students:[], standards:{}, exams:[], ui:{subject:null}, subjT:{}, created:Date.now()};
 }
 let IDB_P=null, IDB_DEAD=false;
@@ -1409,8 +1409,8 @@ let FC={cur:null,classes:[],subjects:[]};
 const fcCur=()=>FC.classes.find(c=>c.id===FC.cur);
 const fcName=st=>`${st.school.grade||''}${st.school.letter||''}`;
 function fcNorm(st){ const x=normalize(Object.assign(defaultState(),st||{})); delete x._stdSynced; return x; }
-function fcPack(){ const c=fcCur(); if(c&&S&&!S._view) c.st=S; return {app:'ksq-fenn',v:1,cur:FC.cur,subjects:(FC.subjects||[]).slice(),classes:FC.classes.map(c=>({id:c.id,st:c.st}))}; }
-function fcUnpack(x){ FC={cur:null,classes:[],subjects:(x&&Array.isArray(x.subjects))?x.subjects.slice():[]};
+function fcPack(){ const c=fcCur(); if(c&&S&&!S._view) c.st=S; return {app:'ksq-fenn',v:1,cur:FC.cur,subjects:(FC.subjects||[]).slice(),classes:FC.classes.map(c=>({id:c.id,st:c.st})),archives:Array.isArray(FC.archives)?FC.archives:[]}; }
+function fcUnpack(x){ FC={cur:null,classes:[],subjects:(x&&Array.isArray(x.subjects))?x.subjects.slice():[],archives:(x&&Array.isArray(x.archives))?x.archives.filter(a=>a&&a.year).map(a=>({year:String(a.year).replace(/[^0-9-]/g,''),cls:String(a.cls||''),stu:+a.stu||0,ex:+a.ex||0,at:+a.at||0})):[]};
   if(x&&Array.isArray(x.classes)) x.classes.forEach(c=>{ if(c&&c.id&&c.st) FC.classes.push({id:idSafe(c.id),st:fcNorm(c.st)}); });
   else if(x&&(Array.isArray(x.students)||Array.isArray(x.exams))) FC.classes.push({id:uid(),st:fcNorm(x)});
   if(!FC.classes.length) FC.classes.push({id:uid(),st:fcNorm(null)});
@@ -1420,7 +1420,7 @@ const fcSorted=()=>FC.classes.slice().sort((a,b)=>(+a.st.school.grade||9)-(+b.st
 function switchClass(id,view){ const v=S&&S._view; if(S&&!v){ const c=fcCur(); if(c) c.st=S; }
   const c=FC.classes.find(x=>x.id===id); if(!c) return; FC.cur=id; S=c.st; if(v) S._view=v;
   Object.assign(U,{examId:null,studentId:null}); if(!v) save(); go(view||'home'); }
-function addClass(){ if(S._view) return; const bl=FC.classes.find(c=>fcBlank(c.st)); if(bl){ switchClass(bl.id); bl.st.setupDone=false; openWizard(); return; } const b=S.school||{}, st=fcNorm(null); Object.assign(st.school,{name:b.name||'',year:b.year||'2026-2027',teacher:b.teacher||'',grade:'',letter:''}); st.setupDone=false;
+function addClass(){ if(S._view) return; const bl=FC.classes.find(c=>fcBlank(c.st)); if(bl){ switchClass(bl.id); bl.st.setupDone=false; openWizard(); return; } const b=S.school||{}, st=fcNorm(null); Object.assign(st.school,{name:b.name||'',year:b.year||yrDef(),teacher:b.teacher||'',grade:'',letter:''}); st.setupDone=false;
   const id=uid(); FC.classes.push({id,st}); switchClass(id); openWizard(); }
 function delClass(id){ if(S._view) return; const c=FC.classes.find(x=>x.id===id); if(!c) return; const nm=fcName(c.st)||'adsız';
   modal({title:`${esc(nm)} sinfini sil`,danger:true,ok:'Sil',body:`<div style="line-height:1.55"><b>${esc(nm)}</b> sinfinin şagirdləri və bütün KSQ/BSQ nəticələri silinəcək (${c.st.students.length} şagird, ${c.st.exams.length} qiymətləndirmə). Əvvəlcə bu sinfin ehtiyat nüsxəsi kompüterinizə yüklənəcək.<br><br>Təsdiq üçün <b>SİL</b> yazın:<input class="inp" id="dcIn" style="margin-top:6px"></div>`,
@@ -1510,7 +1510,7 @@ function render(){ document.getElementById('boot')?.remove();
   AC.clear();
   const V0={classes:vClasses,home:vHome,class:vClass,standards:vStandards,exams:vExams,exam:vExam,settings:vSettings,student:vStudent,summary:vSummary,help:vHelp,admin:vAdmin,obs:vObsT}[U.view]||vHome;
   const V=(fcBlank(S)&&!S._view&&!['classes','settings','help','obs'].includes(U.view))?vClasses:V0;
-  $('#main').innerHTML=viewBanner()+edgeBanner()+(S._view?'':licBanner()+bkBanner()+fbBanner()+obsBannerT())+V(); bkFoot();
+  $('#main').innerHTML=viewBanner()+edgeBanner()+(S._view?'':licBanner()+bkBanner()+fbBanner()+obsBannerT()+yrBanner())+V(); bkFoot();
   if(U.view==='exam') afterExam();
   if(U.view==='student'&&S.students.length){ const D=studentData(U.studentId); const el=$('#chStSub'); if(el&&D.P.length) el.appendChild(stChart(D,false)); }
   if(U.view==='summary'&&curSubj()){ const el=$('#chSum'); if(el){ const D=sumData(curSubj(),U.period??1); if(D.ex.length) el.appendChild(sumChart(D,false)); } }
@@ -2616,7 +2616,7 @@ function toggleTheme(){ document.body.classList.toggle('dark'); try{ localStorag
 
 /* ================= İLK AÇILIŞ SEHRBAZI ================= */
 const WZ={step:0};
-function openWizard(){ WZ.step=0; WZ.d={name:S.school.name,teacher:S.school.teacher,year:S.school.year||'2026-2027',grade:S.school.grade||'',letter:S.school.letter,list:''}; renderWiz(); const o=document.querySelector('#wizRoot .ov'); if(o) o.classList.add('pm-pop'); }
+function openWizard(){ WZ.step=0; WZ.d={name:S.school.name,teacher:S.school.teacher,year:S.school.year||yrDef(),grade:S.school.grade||'',letter:S.school.letter,list:''}; renderWiz(); const o=document.querySelector('#wizRoot .ov'); if(o) o.classList.add('pm-pop'); }
 function renderWiz(){
   let r=$('#wizRoot'); if(!r){ r=document.createElement('div'); r.id='wizRoot'; document.body.appendChild(r); }
   const d=WZ.d, st=WZ.step, dots=[0,1,2].map(i=>`<span class="wzd ${i===st?'on':''} ${i<st?'done':''}">${i<st?'✓':i+1}</span>`).join('<i></i>');
@@ -3061,6 +3061,159 @@ function obsOpenT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; c
     onOk:()=>{ if(o.seenAt||ro) return; FDB.collection('obs').doc(o.id).update({seenAt:Date.now()}).then(()=>toast('Müavinə bildirildi: vərəqlə tanış oldunuz','ok')).catch(()=>toast('Göndərilmədi, interneti yoxlayın','err')); }}); }
 function obsPrintT(id){ const o=obSrc().list.find(x=>x.id===id); if(!o) return; if(!DDL.printSheet(o,{prev:obPrev(o),tname:obName(),school:(S.school&&S.school.name)||''})) toast('Brauzer yeni pəncərəni bloklayıb','err'); }
 
+/* ================= TƏDRİS İLİ KEÇİDİ (v3.12 / Fənn 1.8) =================
+   Köhnə il silinmir: buludda ayrıca arxiv sənədinə yazılır (data|fenn / y_<il>, y_<il>_0..).
+   Keçidi həmişə müəllim özü təsdiqləyir; proqram 1 iyuldan sonra təklif edir. */
+const YR_FENN=typeof fcPack==='function';
+const YR={busy:false};
+function yrDef(){ const d=new Date(), y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1; return y+'-'+(y+1); }
+const yrStart=l=>{ const m=String(l||'').match(/(\d{4})/); return m?+m[1]:0; };
+const yrLbl=y=>y+'-'+(y+1);
+const yrNowStart=()=>yrStart(yrDef());
+function yrCur(){ if(YR_FENN){ const c=(FC.classes||[]).map(c=>c.st&&c.st.school&&c.st.school.year).filter(Boolean); return c.sort((a,b)=>yrStart(b)-yrStart(a))[0]||S.school.year; } return S.school.year; }
+function yrIdx(){ const src=YR_FENN?FC:S; return Array.isArray(src.archives)?src.archives:[]; }
+function yrHasData(){ if(YR_FENN) return FC.classes.some(c=>c.st&&((c.st.students||[]).length||(c.st.exams||[]).length)); return !!(S.students.length||S.exams.length); }
+const yrEnded=()=>{ const s=yrStart(yrCur()); return !!s&&s<yrNowStart(); };
+const yrSnKey=()=>'ksq_yrsn_'+(YR_FENN?'f_':'')+(CL.user&&CL.user.uid||'');
+function yrSnoozed(){ try{ return +localStorage.getItem(yrSnKey())>Date.now(); }catch(e){ return false; } }
+function yrSnooze(){ try{ localStorage.setItem(yrSnKey(),String(Date.now()+7*864e5)); }catch(e){} render(); toast('Bir həftə sonra yenidən xatırladılacaq'); }
+const yrNice=l=>String(l||'').replace('-','–');
+function yrClsTxt(st){ const sc=(st||S).school||{}; return `${sc.grade||''}${sc.letter||''}`; }
+
+/* boş proqramda il səssizcə yenilənir (heç nə itmir) */
+function yrAutoBlank(){ if(!CL.user||S._view||!yrEnded()||yrHasData()) return; const ny=yrDef();
+  if(YR_FENN) FC.classes.forEach(c=>{ if(c.st&&c.st.school) c.st.school.year=ny; }); else S.school.year=ny; save(); }
+
+function yrBanner(){ if(!CL.user||S._view||!S.setupDone&&!YR_FENN) return ''; yrAutoBlank(); if(!yrEnded()||yrSnoozed()) return '';
+  const cur=yrCur();
+  return `<div class="note info yr-ban">${ic('cal',22)}<div style="flex:1"><b>${esc(yrNice(cur))} tədris ili başa çatıb.</b> Yeni tədris ilinə keçmək istəyirsiniz?
+    <div class="muted small" style="margin-top:2px">Bu ilin bütün nəticələri silinmir — «Keçən illər» bölməsində qalır, istənilən vaxt baxmaq olar.</div></div>
+    <button class="btn pri sm" onclick="yrWizard()">${ic('arrowR',15)}Keçidə başla</button><button class="btn sm" onclick="yrSnooze()">Sonra</button></div>`; }
+
+/* ---------- sihirbaz ---------- */
+function yrWizard(){ if(S._view){ toast('Baxış rejimində keçid etmək olmaz','err'); return; } if(YR.busy) return;
+  const cur=yrCur(), nx=yrLbl(Math.max(yrStart(cur)+1,yrNowStart()));
+  const early=!yrEnded();
+  const yrInp=`<label class="yr-f">Yeni tədris ili<input class="inp" id="yrY" value="${esc(nx)}" style="max-width:140px"></label>`;
+  const warn=early?`<div class="note warn" style="margin:0 0 10px">${ic('alert',18)}<div><b>${esc(yrNice(cur))} tədris ili hələ bitməyib</b> (dərslər 1 iyulda bitir). Keçid etsəniz, bu ilə nəticə əlavə etmək üçün onu arxivdən geri qaytarmalı olacaqsınız.</div></div>`:'';
+  if(YR_FENN){ yrWizardF(cur,nx,yrInp,warn); return; }
+  const g=+S.school.grade||0, L=S.school.letter||'', grad=g>=4;
+  const opts=[1,2,3,4].map(x=>`<option value="${x}">${x}</option>`).join('');
+  const body=`${warn}<div class="yr-cur">${ic('cal',20)}<div><b>${esc(yrClsTxt())} sinfi · ${esc(yrNice(cur))}</b><div class="muted small">${S.students.length} şagird · ${S.exams.length} imtahan — arxivə köçürüləcək</div></div></div>
+   ${grad?`<div class="note ok" style="margin:10px 0">${ic('award',20)}<div><b>${esc(yrClsTxt())} sinfi məzun olur.</b> Yeni sinfinizi seçin — adətən 1-ci sinif.</div></div>`
+   :`<div class="yr-opt"><label class="yr-r"><input type="radio" name="yrM" value="c" checked onchange="yrMode()"><span><b>Sinfimlə davam edirəm: ${esc(yrClsTxt())} → ${g+1}${esc(L)}</b><small>Şagird siyahısı keçir, imtahanlar təmiz başlayır</small></span></label>
+     <label class="yr-r"><input type="radio" name="yrM" value="n" onchange="yrMode()"><span><b>Yeni sinif götürürəm</b><small>Siyahı boş başlayır, şagirdləri özünüz daxil edirsiniz</small></span></label></div>`}
+   <div class="yr-row">${yrInp}
+     <label class="yr-f" id="yrNewC" style="${grad?'':'display:none'}">Sinif<span style="display:flex;gap:6px"><select class="inp" id="yrG" style="width:70px">${opts}</select><input class="inp" id="yrL" value="${esc(L)}" maxlength="2" style="width:60px" placeholder="hərf"></span></label></div>
+   ${grad?'':`<div id="yrStuW"><div class="yr-sh"><b>Növbəti ilə keçən şagirdlər</b><span class="muted small">Gedən şagirdin işarəsini götürün. Yeni gələnləri sonra «Sinif» bölməsində əlavə edəcəksiniz.</span>
+     <span class="sp"></span><a class="small" onclick="document.querySelectorAll('.yr-st input').forEach(x=>x.checked=true)">hamısı</a></div>
+     <div class="yr-st">${S.students.map(s=>`<label><input type="checkbox" value="${esc(s.id)}" checked>${esc(s.name)}</label>`).join('')||'<span class="muted small">Siyahı boşdur</span>'}</div></div>`}`;
+  modal({title:`${ic('cal',20)} Yeni tədris ilinə keçid`,wide:640,ok:'Yeni ili başla',body,onOk:r=>{
+    const y=($('#yrY').value||'').trim(); if(!/^\d{4}\s*[-–]\s*\d{4}$/.test(y)){ toast('Tədris ilini «2026-2027» şəklində yazın','err'); return false; }
+    const yy=y.replace(/\s|–/g,'-').replace(/-+/g,'-'); if(yrStart(yy)<=yrStart(cur)){ toast('Yeni il cari ildən sonra olmalıdır','err'); return false; }
+    const mode=grad?'n':(r.querySelector('input[name=yrM]:checked')||{}).value||'c';
+    let o={year:yy,mode};
+    if(mode==='c'){ o.grade=g+1; o.letter=L; o.keep=new Set([...r.querySelectorAll('.yr-st input:checked')].map(x=>x.value)); }
+    else { o.grade=+$('#yrG').value; o.letter=($('#yrL').value||'').trim().toUpperCase().replace(/I/g,'İ'); o.keep=new Set(); }
+    yrApply(o); }});
+  if(grad) setTimeout(()=>{ const s=$('#yrG'); if(s) s.value='1'; },0); }
+function yrMode(){ const n=(document.querySelector('input[name=yrM]:checked')||{}).value==='n'; const a=$('#yrNewC'), b=$('#yrStuW');
+  if(a) a.style.display=n?'':'none'; if(b) b.style.display=n?'none':''; if(n){ const g=$('#yrG'); if(g) g.value=String(Math.min(4,(+S.school.grade||0)+1)); } }
+
+function yrWizardF(cur,nx,yrInp,warn){
+  const C=FC.classes.filter(c=>c.st&&c.st.school&&(+c.st.school.grade)).slice().sort((a,b)=>(+a.st.school.grade)-(+b.st.school.grade)||String(a.st.school.letter).localeCompare(b.st.school.letter,'az'));
+  const rows=C.map(c=>{ const sc=c.st.school, g=+sc.grade; return g>=4?`<tr><td><b>${esc(yrClsTxt(c.st))}</b></td><td><span class="chip ok">${ic('award',14)} məzun olur</span></td><td class="muted small">${(c.st.students||[]).length} şagird · ${(c.st.exams||[]).length} imtahan</td><td></td></tr>`
+    :`<tr><td><b>${esc(yrClsTxt(c.st))}</b></td><td>→ <b>${g+1}${esc(sc.letter||'')}</b></td><td class="muted small">${(c.st.students||[]).length} şagird · ${(c.st.exams||[]).length} imtahan</td><td><label class="small" style="white-space:nowrap"><input type="checkbox" class="yrK" value="${esc(c.id)}" checked> keçir</label></td></tr>`; }).join('');
+  const body=`${warn}<p style="margin:0 0 8px">Bütün sinifləriniz <b>${esc(yrNice(cur))}</b> ili ilə birlikdə arxivə yazılır. Yeni ildə:</p>
+    <table class="t yr-t"><thead><tr><th>Sinif</th><th>Yeni ildə</th><th>Bu il</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">Sinif yoxdur</td></tr>'}</tbody></table>
+    <div class="muted small" style="margin:6px 0 10px">Şagird siyahıları keçir, imtahanlar təmiz başlayır. Bu il dərs demədiyiniz sinfin «keçir» işarəsini götürün. Yeni sinifləri keçiddən sonra «Siniflərim» bölməsində əlavə edəcəksiniz.</div>
+    <div class="yr-row">${yrInp}</div>`;
+  modal({title:`${ic('cal',20)} Yeni tədris ilinə keçid`,wide:640,ok:'Yeni ili başla',body,onOk:r=>{
+    const y=($('#yrY').value||'').trim(); if(!/^\d{4}\s*[-–]\s*\d{4}$/.test(y)){ toast('Tədris ilini «2026-2027» şəklində yazın','err'); return false; }
+    const yy=y.replace(/\s|–/g,'-').replace(/-+/g,'-'); if(yrStart(yy)<=yrStart(cur)){ toast('Yeni il cari ildən sonra olmalıdır','err'); return false; }
+    yrApply({year:yy,keep:new Set([...r.querySelectorAll('.yrK:checked')].map(x=>x.value))}); }}); }
+
+/* ---------- arxiv: yaz / oxu ---------- */
+const yrDoc=y=>'y_'+String(y).replace(/[^0-9-]/g,'');
+async function yrArchWrite(year,js,info){ const ref=dataRef(CL.user.uid), id=yrDoc(year), n=Math.max(1,Math.ceil(js.length/CHUNK));
+  let prevN=0; try{ const m=await ref.doc(id).get({source:'server'}); if(m.exists) prevN=+(m.data()||{}).n||0; }catch(e){}
+  const b=FDB.batch(); for(let i=0;i<n;i++) b.set(ref.doc(id+'_'+i),{d:js.slice(i*CHUNK,(i+1)*CHUNK)});
+  for(let i=n;i<prevN;i++) b.delete(ref.doc(id+'_'+i));
+  b.set(ref.doc(id),Object.assign({n,size:js.length,year,at:Date.now(),ver:APP_VER.split(' ')[0]},info||{})); await b.commit(); }
+async function yrArchRead(year,u){ const ref=dataRef(u||CL.user.uid), id=yrDoc(year), m=await ref.doc(id).get({source:'server'}); if(!m.exists) return null; const md=m.data()||{};
+  const parts=await Promise.all(Array.from({length:md.n||0},(_,i)=>ref.doc(id+'_'+i).get({source:'server'})));
+  const js=parts.map(p=>p.exists?(p.data().d||''):'').join(''); if(md.size&&js.length!==md.size) throw new Error('Arxiv natamam oxundu, yenidən yoxlayın'); return JSON.parse(js); }
+
+/* ---------- keçid ---------- */
+async function yrApply(o){ if(YR.busy) return; YR.busy=true; toast('Arxivə yazılır…');
+  try{ if(typeof saveT!=='undefined'&&saveT){ clearTimeout(saveT); saveT=null; } await cloudFlush();
+    const cur=yrCur(), at=Date.now(); let js, info;
+    if(YR_FENN){ const P=fcPack(); js=JSON.stringify(P); info={cls:P.classes.map(c=>yrClsTxt(c.st)).filter(Boolean).join(', '),stu:P.classes.reduce((a,c)=>a+(c.st.students||[]).length,0),ex:P.classes.reduce((a,c)=>a+(c.st.exams||[]).length,0)}; }
+    else { js=JSON.stringify(S); info={cls:yrClsTxt(),stu:S.students.length,ex:S.exams.length}; }
+    await yrArchWrite(cur,js,info);
+    const idx=yrIdx().filter(a=>a.year!==cur).concat([Object.assign({year:cur,at},info)]).sort((a,b)=>yrStart(a.year)-yrStart(b.year));
+    if(YR_FENN){ const keep=o.keep;
+      const next=FC.classes.filter(c=>c.st&&c.st.school&&(+c.st.school.grade)<4&&keep.has(c.id)).map(c=>{ const st=JSON.parse(JSON.stringify(c.st));
+        st.school.grade=(+st.school.grade)+1; st.school.year=o.year; st.exams=[]; delete st.lastBackup; return {id:uid(),st}; });
+      const base=(FC.classes[0]&&FC.classes[0].st.school)||{};
+      if(!next.length){ const st=fcNorm(null); Object.assign(st.school,{name:base.name||'',teacher:base.teacher||'',year:o.year,grade:'',letter:''}); st.setupDone=false; next.push({id:uid(),st}); }
+      const P=fcPack(); P.classes=next; P.cur=next[0].id; P.archives=idx; S=fcUnpack(P); FC.archives=idx; }
+    else { const ns=JSON.parse(JSON.stringify(S));
+      ns.school.year=o.year; ns.school.grade=o.grade; ns.school.letter=o.letter; ns.exams=[]; ns.archives=idx;
+      ns.students=o.mode==='c'?ns.students.filter(s=>o.keep.has(s.id)):[]; delete ns.lastBackup; ns.updated=Date.now();
+      S=normalize(ns); S.setupDone=true; }
+    try{ localStorage.removeItem(yrSnKey()); }catch(e){}
+    save(); await cloudFlush();
+    go(YR_FENN?'classes':(o.mode==='c'?'home':'class'));
+    toast(`${yrNice(o.year)} tədris ili başladı. ${yrNice(cur)} arxivdədir.`,'ok');
+  }catch(e){ console.error(e); toast('Keçid alınmadı: '+(e.code||e.message)+'. Heç nə dəyişmədi.','err'); }
+  finally{ YR.busy=false; } }
+
+/* ---------- keçən illərə baxış ---------- */
+async function yrView(year){ if(YR.busy) return; YR.busy=true; toast('Arxiv açılır…');
+  try{ const x=await yrArchRead(year); if(!x){ toast('Bu ilin arxivi tapılmadı','err'); return; }
+    if(typeof saveT!=='undefined'&&saveT){ clearTimeout(saveT); saveT=null; } if(!S._view) await cloudFlush();
+    const v={arch:year,name:yrNice(year)+' tədris ili (arxiv)'};
+    if(YR_FENN){ if(!S._view) CL.mineF=fcPack(); S=fcUnpack(x); S._view=v; }
+    else { if(!S._view) CL.mine=S; S=normalize(Object.assign(defaultState(),x)); delete S._stdSynced; S.setupDone=true; S._view=v; }
+    go(YR_FENN?'classes':'home');
+  }catch(e){ toast('Açılmadı: '+(e.code||e.message),'err'); } finally{ YR.busy=false; } }
+function yrExit(){ if(YR_FENN){ if(!CL.mineF) return; const P=CL.mineF; CL.mineF=null; S=fcUnpack(P); } else { if(!CL.mine) return; S=CL.mine; CL.mine=null; } go('settings'); }
+
+/* səhv keçidi geri qaytarmaq: yalnız sonuncu arxiv və yeni ildə hələ imtahan yoxdursa */
+function yrUndoOk(){ const I=yrIdx(); if(!I.length) return false; const last=I[I.length-1];
+  const exN=YR_FENN?FC.classes.reduce((a,c)=>a+((c.st&&c.st.exams)||[]).length,0):S.exams.length; return exN===0&&yrStart(last.year)<yrStart(yrCur())?last.year:false; }
+function yrUndo(){ const y=yrUndoOk(); if(!y) return;
+  confirmBox('Keçidi geri qaytar',`<b>${esc(yrNice(y))}</b> tədris ili yenidən cari il olacaq. Yeni ildə daxil etdiyiniz dəyişikliklər (şagird siyahısı) itəcək.`,async()=>{
+    if(YR.busy) return; YR.busy=true; toast('Bərpa olunur…');
+    try{ const x=await yrArchRead(y); if(!x) throw new Error('arxiv tapılmadı'); const idx=yrIdx().filter(a=>a.year!==y);
+      if(YR_FENN){ x.archives=idx; S=fcUnpack(x); FC.archives=idx; } else { x.archives=idx; S=normalize(Object.assign(defaultState(),x)); S.setupDone=true; }
+      save(); await cloudFlush(); go('home'); toast(`${yrNice(y)} tədris ili bərpa olundu`,'ok');
+    }catch(e){ toast('Alınmadı: '+(e.code||e.message),'err'); } finally{ YR.busy=false; } },'Geri qaytar'); }
+
+function yrCard(){ if(!CL.user) return ''; const I=yrIdx().slice().reverse(), u=S._view?false:yrUndoOk();
+  return `<div class="card" style="margin-top:16px"><h2>${ic('cal',20)} Tədris illəri</h2>
+    <div class="yr-cur" style="margin-bottom:10px">${ic('cal',20)}<div><b>Cari il: ${esc(yrNice(yrCur()))}</b><div class="muted small">${YR_FENN?`${FC.classes.length} sinif`:`${esc(yrClsTxt())} sinfi · ${S.students.length} şagird`}</div></div><span class="sp"></span>
+      ${S._view?'':`<button class="btn ${yrEnded()?'pri':''}" onclick="yrWizard()">${ic('arrowR',16)}Yeni tədris ilinə keç</button>`}</div>
+    ${I.length?`<table class="t"><thead><tr><th>Keçən illər</th><th>Sinif</th><th>Şagird</th><th>İmtahan</th><th></th></tr></thead><tbody>${I.map(a=>`<tr><td><b>${esc(yrNice(a.year))}</b></td><td>${esc(a.cls||'')}</td><td>${a.stu??''}</td><td>${a.ex??''}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="yrView('${String(a.year).replace(/[^0-9-]/g,'')}')">${ic('search',15)}Bax</button>${u===a.year?` <button class="btn sm" onclick="yrUndo()">Geri qaytar</button>`:''}</td></tr>`).join('')}</tbody></table>`
+    :`<p class="muted small" style="margin:0">Hələ arxivdə il yoxdur. Tədris ili bitəndə (1 iyuldan sonra) proqram yeni ilə keçməyi özü təklif edəcək.</p>`}</div>`; }
+
+(function(){ const st=document.createElement('style'); st.textContent=`
+.yr-ban{display:flex;align-items:center;gap:12px}
+.yr-cur{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft,rgba(37,99,235,.05))}
+.yr-opt{display:grid;gap:8px;margin:12px 0}
+.yr-r{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.yr-r:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,transparent)}
+.yr-r span{display:flex;flex-direction:column;gap:2px}.yr-r small{color:var(--muted);font-size:12px}
+.yr-row{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 10px}
+.yr-f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+.yr-sh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:4px 0 6px}.yr-sh .sp{flex:1}
+.yr-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}
+.yr-st label{display:flex;gap:8px;align-items:center;font-size:13.5px}
+`; document.head.appendChild(st); })();
+
+vSettings=(f=>function(){ return f()+yrCard(); })(vSettings);
 const FB={list:[],un:null};
 function fbWatch(){ if(!CL.user||CL.admin) return; try{ FB.un=FDB.collection('feedback').where('tuid','==',CL.user.uid).onSnapshot(q=>{ const old=new Set(FB.list.map(x=>x.id)); FB.list=q.docs.map(d=>Object.assign({},d.data(),{id:d.id})).sort((a,b)=>(b.at||0)-(a.at||0));
     const nw=FB.list.filter(x=>!x.read&&!old.has(x.id)); if(old.size&&nw.length) toast(`Müavindən yeni rəy: ${nw[0].cls||''} · ${nw[0].subjName||''} · ${nw[0].assess||''}`,'ok');
@@ -3285,7 +3438,7 @@ async function cloudWriteFenn(u,js,prevN){ const ref=fennRef(u), n=Math.max(1,Ma
   for(let i=0;i<n;i++) b.set(ref.doc('s'+i),{d:js.slice(i*CHUNK,(i+1)*CHUNK)}); for(let i=n;i<(prevN||0);i++) b.delete(ref.doc('s'+i));
   b.set(ref.doc('state'),{n,size:js.length,updated:now,dev:DEV_ID,ver:'admin'}); await b.commit(); return {n,updated:now}; }
 function admExit(){ if(!CL.mine) return; S=CL.mine; CL.mine=null; go('admin'); }
-function viewBanner(){ return S&&S._view?`<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('search',20)}<span style="flex:1"><b>Baxış rejimi: ${esc(S._view.name)}</b> — bu müəllimin məlumatlarına baxırsınız. Dəyişikliklər yazılmır.</span><button class="btn sm pri" onclick="location.href='https://rahmansharifov.github.io/ksq/'">Admin panelinə qayıt</button></div>`:''; }
+function viewBanner(){ if(S&&S._view&&S._view.arch) return `<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('cal',20)}<span style="flex:1"><b>Arxiv: ${esc(S._view.name)}</b> — yalnız baxış. Dəyişikliklər yazılmır; hesabat və PDF çıxarmaq olar.</span><button class="btn sm pri" onclick="yrExit()">Cari ilə qayıt</button></div>`; return S&&S._view?`<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('search',20)}<span style="flex:1"><b>Baxış rejimi: ${esc(S._view.name)}</b> — bu müəllimin məlumatlarına baxırsınız. Dəyişikliklər yazılmır.</span><button class="btn sm pri" onclick="location.href='https://rahmansharifov.github.io/ksq/'">Admin panelinə qayıt</button></div>`:''; }
 
 function licSideHtml(){ const d=licDaysLeft();
   return licOk()?(d<=14?`<div class="licb tr" onclick="licGate(true)" title="${esc(licTag())}">${ic('alert',14)}<span class="tx">Lisenziya: ${d} gün qalıb · Yenilə</span></div>`:`<div class="licb ok" title="${esc(licTag())} · ${licExpTxt()}" onclick="licGate(true)">${ic('shield',14)}<span class="tx">${esc(LIC.name)}</span></div>`)
